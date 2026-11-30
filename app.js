@@ -512,7 +512,6 @@ class SoulstoneTracker {
                         <div class="blood-hero-icon plain-icon">⚔️</div>
                         <div class="blood-hero-text">
                             <h2 class="blood-hero-title" data-i18n="bloodPlainBannerTitle">血風平原 BOSS (2分流)</h2>
-                            <p class="blood-hero-desc" data-i18n="bloodPlainBannerDesc">死掉後 3 小時（180 分鐘）再次出現 · 即將出現預告 10 分鐘</p>
                         </div>
                         <div class="plain-header-actions">
                             <button type="button" class="board-mute-btn" data-board="${server.id}">🔔 提醒中</button>
