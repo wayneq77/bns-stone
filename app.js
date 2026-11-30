@@ -150,6 +150,10 @@ const I18N = {
         'toggleDisableHint': '停用後此分流固定排在最下面',
         'toggleEnableHint': '啟用後恢復依時間排序',
         'toggleSaveFailed': '停用狀態儲存失敗，請稍後再試一次',
+        'btnBoardMuteOff': '🔔 提醒中',
+        'btnBoardMuteOn': '🔕 已靜音',
+        'boardMuteHintOff': '點擊關閉此伺服器平原的聲音與畫面提醒（僅自己網頁關閉，不影響其他人）',
+        'boardMuteHintOn': '已關閉此伺服器平原的聲音與畫面提醒（點擊重新開啟）',
         'bloodBannerTitle': '血風高原 BOSS (5分流)',
         'bloodBannerDesc': '死掉後 3 小時（180 分鐘）再次出現 · 即將出現預告 10 分鐘',
         'bloodPlainBannerTitle': '血風平原 BOSS (2分流)',
@@ -244,6 +248,10 @@ const I18N = {
         'toggleDisableHint': 'Disabled channels are pinned to the bottom',
         'toggleEnableHint': 'Enable to resume sorting by time',
         'toggleSaveFailed': 'Failed to save the disabled state, please try again',
+        'btnBoardMuteOff': '🔔 Alerts ON',
+        'btnBoardMuteOn': '🔕 Muted',
+        'boardMuteHintOff': 'Click to mute sound & visual alerts for this server board (only affects your browser)',
+        'boardMuteHintOn': 'Sound & visual alerts muted for this server board (click to unmute)',
         'bloodBannerTitle': 'Bloodstorm Highlands BOSS (5 Ch)',
         'bloodBannerDesc': 'Respawns 3 hours (180m) after death · 10m upcoming warning',
         'bloodPlainBannerTitle': 'Bloodstorm Plains BOSS (2 Ch)',
@@ -327,6 +335,13 @@ class SoulstoneTracker {
             this.pinnedChannels = new Set();
         }
 
+        // 被「靜音 / 關閉提醒」的平原伺服器 board（如 plain-tw / plain-asia）— 僅存在個人 localStorage，不影響其他人
+        try {
+            this.mutedBoards = new Set(JSON.parse(localStorage.getItem('soulstone-muted-boards') || '[]'));
+        } catch (e) {
+            this.mutedBoards = new Set();
+        }
+
         // 正在微調的分流：暫時固定並高亮，避免調整途中卡片換位導致按錯分流
         this.adjustingMapId = null;
         this.adjustingUntil = 0;
@@ -403,6 +418,9 @@ class SoulstoneTracker {
 
         // Start update loop
         this.startUpdateLoop();
+
+        // 切回分頁／斷線時立即同步
+        this.setupResumeHandlers();
 
         // 右上角台灣目前時間（含秒數）
         this.startClock();
@@ -488,6 +506,7 @@ class SoulstoneTracker {
             plainServers.forEach(server => {
                 const board = document.createElement('div');
                 board.className = 'blood-hero-board plain-board';
+                board.dataset.board = server.id;
                 board.innerHTML = `
                     <div class="blood-hero-header">
                         <div class="blood-hero-icon plain-icon">⚔️</div>
@@ -495,7 +514,10 @@ class SoulstoneTracker {
                             <h2 class="blood-hero-title" data-i18n="bloodPlainBannerTitle">血風平原 BOSS (2分流)</h2>
                             <p class="blood-hero-desc" data-i18n="bloodPlainBannerDesc">死掉後 3 小時（180 分鐘）再次出現 · 即將出現預告 10 分鐘</p>
                         </div>
-                        <span class="server-tag ${server.tagClass}">${server.tag}</span>
+                        <div class="plain-header-actions">
+                            <button type="button" class="board-mute-btn" data-board="${server.id}">🔔 提醒中</button>
+                            <span class="server-tag ${server.tagClass}">${server.tag}</span>
+                        </div>
                     </div>
                     <div class="blood-quick-bar plain-quick-bar" id="plain-quick-bar-${server.id}"></div>
                     <div class="blood-channels-container" id="${server.containerId}"></div>
@@ -691,7 +713,10 @@ class SoulstoneTracker {
                 if (!lib || !lib.createClient) {
                     throw new Error('Supabase library unavailable');
                 }
-                this.supabase = lib.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+                // realtime.worker：讓 WebSocket 心跳跑在 Web Worker，分頁在背景被瀏覽器降速時也不會斷線
+                this.supabase = lib.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, {
+                    realtime: { worker: true }
+                });
                 this.connectRealtime();
             } catch (error) {
                 console.error('Failed to initialize Supabase:', error);
@@ -804,13 +829,44 @@ class SoulstoneTracker {
             this.updateDisplay(mapId);
         }
         this.updateLastUpdated();
+        // 自己操作完立刻廣播給其他人（廣播比等資料庫變更通知更快）
+        this.broadcastSync(mapId, true);
     }
 
-    async connectRealtime() {
+    /**
+     * 立即廣播某個分流的最新狀態給其他使用者
+     */
+    broadcastSync(mapId, isManual = true) {
+        const ch = this.realtimeChannel;
+        const s = this.state[mapId];
+        if (!ch || ch.state !== 'joined' || !s) return;
+        const raw = this.rawNextSpawn[mapId] || s.nextSpawn;
+        try {
+            ch.send({
+                type: 'broadcast',
+                event: 'sync',
+                payload: {
+                    mapId: this.getServerMapId(mapId),
+                    isManual,
+                    data: {
+                        nextSpawn: raw ? new Date(raw).toISOString() : null,
+                        lastUpdated: s.lastUpdated ? s.lastUpdated.toISOString() : null,
+                        collectedUsed: s.collectedUsed,
+                        baseTime: s.baseTime ? s.baseTime.toISOString() : null
+                    }
+                }
+            });
+        } catch (e) { /* 廣播失敗不影響主流程，資料庫變更通知仍會送達 */ }
+    }
+
+    async connectRealtime(skipEnsure = false) {
         if (!this.supabase) return;
 
         try {
-            await this.ensureTable();
+            if (!skipEnsure) await this.ensureTable();
+
+            // 每次重連換一個世代編號：舊頻道被關掉時的 CLOSED 事件不會再觸發重連
+            const gen = this.channelGen = (this.channelGen || 0) + 1;
 
             this.realtimeChannel = this.supabase
                 .channel('soulstone-tracker')
@@ -833,16 +889,23 @@ class SoulstoneTracker {
                             this.state[localMapId].lastUpdated = rawPayload.data.lastUpdated ? new Date(rawPayload.data.lastUpdated) : null;
                             this.state[localMapId].collectedUsed = rawPayload.data.collectedUsed ?? false;
                             this.state[localMapId].baseTime = rawPayload.data.baseTime ? new Date(rawPayload.data.baseTime) : null;
-                            this.updateDisplay(localMapId);
+                            // 一次更新卡片 + 快捷按鈕 + 排序：
+                            // 以前這裡只更新卡片，快捷鈕要等下一次每秒刷新才會變，
+                            // 看起來就是「別人已經點了，我這邊按鈕還在」
+                            this.updateAllDisplays();
+                            this.updateLastUpdated();
                         }
                     }
                 })
                 .subscribe(async (status) => {
+                    if (gen !== this.channelGen) return;
                     if (status === 'SUBSCRIBED') {
+                        this.reconnectAttempts = 0;
                         this.updateConnectionStatus(true);
                         await this.fetchFromSupabase();
-                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
                         this.updateConnectionStatus(false);
+                        this.scheduleReconnect();
                     }
                 });
 
@@ -850,7 +913,63 @@ class SoulstoneTracker {
             console.error('Failed to connect to Supabase:', error);
             this.updateConnectionStatus(false);
             this.loadFromLocalStorage();
+            this.scheduleReconnect();
         }
+    }
+
+    /**
+     * 斷線自動重連（指數退避 1s → 2s → 4s … 最多 30s）
+     */
+    scheduleReconnect() {
+        if (!this.supabase || this.reconnectTimer) return;
+        const attempts = this.reconnectAttempts = (this.reconnectAttempts || 0) + 1;
+        const delay = Math.min(30000, 1000 * Math.pow(2, attempts - 1));
+        console.warn(`[Realtime] 連線中斷，${delay / 1000} 秒後重連（第 ${attempts} 次）`);
+        this.reconnectTimer = setTimeout(() => {
+            this.reconnectTimer = null;
+            this.reconnectNow();
+        }, delay);
+    }
+
+    reconnectNow() {
+        if (!this.supabase) return;
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = null;
+        this.channelGen = (this.channelGen || 0) + 1;   // 讓舊頻道的事件失效
+        const old = this.realtimeChannel;
+        this.realtimeChannel = null;
+        try { if (old) this.supabase.removeChannel(old); } catch (e) { /* ignore */ }
+        this.connectRealtime(true);
+    }
+
+    /**
+     * 切回分頁／視窗取得焦點／網路恢復時：
+     * 立刻重新整理畫面、重抓最新資料，頻道死掉就馬上重連。
+     * （分頁在背景時瀏覽器會把計時器與連線降速，回來時資料常常是舊的）
+     */
+    setupResumeHandlers() {
+        const onResume = (reason) => {
+            const now = Date.now();
+            if (now - (this._lastResume || 0) < 400) return;
+            this._lastResume = now;
+            console.log(`[Resume] ${reason}：立即同步`);
+            this.updateAllDisplays();
+            if (!this.supabase) return;
+            this.fetchFromSupabase();
+            const state = this.realtimeChannel && this.realtimeChannel.state;
+            if (state !== 'joined' && state !== 'joining') this.reconnectNow();
+        };
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') onResume('切回分頁');
+        });
+        window.addEventListener('focus', () => onResume('視窗取得焦點'));
+        window.addEventListener('pageshow', (e) => { if (e.persisted) onResume('頁面從快取還原'); });
+        window.addEventListener('online', () => onResume('網路恢復'));
+
+        // 安全網：分頁在前景時每 45 秒校正一次（萬一推播漏掉也不會一直錯下去）
+        setInterval(() => {
+            if (document.visibilityState === 'visible' && this.supabase) this.fetchFromSupabase();
+        }, 45000);
     }
 
     async ensureTable() {
@@ -870,18 +989,24 @@ class SoulstoneTracker {
 
     async fetchFromSupabase() {
         if (!this.supabase) return;
+        // 同時間只跑一次：切回分頁、定時校正、重連同時觸發時合併成一個請求
+        if (this._fetching) return this._fetching;
+        this._fetching = this._doFetchFromSupabase().finally(() => { this._fetching = null; });
+        return this._fetching;
+    }
 
+    async _doFetchFromSupabase() {
         try {
-            // 獲取數據的同時一併同步時鐘
-            await this.syncServerTime();
-
-            // 一次撈出本頁所有分流（含不同伺服器前綴）+ 停用狀態設定列
+            // 校時與撈資料同時進行（以前是先等校時完才開始撈，多等一次往返）
             const dbIds = CONFIG.MAPS.map(m => this.getServerMapId(m.id));
             const settingsIds = Object.values(CHANNEL_SETTINGS_ROWS);
-            const { data, error } = await this.supabase
-                .from('soulstone_timers')
-                .select('*')
-                .in('map_id', [...dbIds, ...settingsIds]);
+            const [, { data, error }] = await Promise.all([
+                this.syncServerTime(),
+                this.supabase
+                    .from('soulstone_timers')
+                    .select('*')
+                    .in('map_id', [...dbIds, ...settingsIds])
+            ]);
 
             if (error) {
                 console.error('Error fetching from Supabase:', error);
@@ -1496,6 +1621,7 @@ class SoulstoneTracker {
     // ================================
 
     updateAllDisplays() {
+        this.updateBoardMuteButtons();
         CONFIG.MAPS.forEach(map => this.updateDisplay(map.id));
         CONFIG.MAPS.forEach(map => this.updateQuickButton(map.id));
         CONFIG.MAPS.forEach(map => this.updateChannelToggle(map.id));
@@ -1763,6 +1889,86 @@ class SoulstoneTracker {
         cardEl.classList.toggle('is-adjusting', this.isChannelAdjusting(mapId));
     }
 
+    // ================================
+    // 平原伺服器靜音 / 關閉個人提醒（僅存於個人 localStorage，不影響他人）
+    // ================================
+
+    /**
+     * 該 board 是否已被使用者在自己的瀏覽器設為靜音
+     */
+    isBoardMuted(board) {
+        return !!(board && this.mutedBoards && this.mutedBoards.has(board));
+    }
+
+    /**
+     * 該分流所屬的 board 是否已被使用者設為靜音
+     */
+    isMapMuted(mapId) {
+        const map = CONFIG.MAPS.find(m => m.id === mapId);
+        return !!(map && this.isBoardMuted(map.board));
+    }
+
+    /**
+     * 切換某個平原伺服器 board（如 plain-tw / plain-asia）的個人靜音狀態
+     */
+    toggleBoardMuted(board) {
+        if (!board) return;
+        if (this.mutedBoards.has(board)) {
+            this.mutedBoards.delete(board);
+        } else {
+            this.mutedBoards.add(board);
+        }
+
+        try {
+            localStorage.setItem('soulstone-muted-boards', JSON.stringify(Array.from(this.mutedBoards)));
+        } catch (e) {
+            console.warn('[BoardMute] 無法寫入 localStorage:', e);
+        }
+
+        this.updateAllDisplays();
+    }
+
+    /**
+     * 更新平原 board 標題上的靜音開關按鈕與整體 board 外觀
+     */
+    updateBoardMuteButtons() {
+        document.querySelectorAll('.board-mute-btn').forEach(btn => {
+            const boardId = btn.dataset.board;
+            const muted = this.isBoardMuted(boardId);
+            btn.textContent = muted ? t('btnBoardMuteOn') : t('btnBoardMuteOff');
+            btn.classList.toggle('is-muted', muted);
+            btn.title = muted ? t('boardMuteHintOn') : t('boardMuteHintOff');
+            btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+
+            const boardEl = btn.closest('.blood-hero-board');
+            if (boardEl) {
+                boardEl.classList.toggle('board-muted', muted);
+            }
+        });
+    }
+
+    /**
+     * 當該分流所屬的 board 被使用者設為靜音時，移除所有視覺閃爍與紅色/紫色高亮提醒（僅影響自己畫面）
+     */
+    applyMutedState(mapId) {
+        const cardEl = document.getElementById(`card-${mapId}`);
+        if (!cardEl) return;
+
+        const muted = this.isMapMuted(mapId);
+        cardEl.classList.toggle('channel-muted', muted);
+        if (!muted) return;
+
+        cardEl.classList.remove('urgent', 'soon');
+        const statusEl = document.getElementById(`status-${mapId}`);
+        if (statusEl) {
+            statusEl.classList.remove('blinking-text', 'danger', 'warning');
+        }
+        const countdownEl = document.getElementById(`countdown-${mapId}`);
+        if (countdownEl) {
+            countdownEl.classList.remove('danger', 'warning');
+        }
+    }
+
     /**
      * 該分流是否已被停用
      */
@@ -1900,6 +2106,7 @@ class SoulstoneTracker {
     updateDisplay(mapId) {
         this.updateDisplayInner(mapId);
         this.applyDisabledState(mapId);
+        this.applyMutedState(mapId);
         this.applyPinState(mapId);
     }
 
@@ -1960,8 +2167,8 @@ class SoulstoneTracker {
             if (timerLabel) timerLabel.textContent = t('remaining');
             countdownEl.textContent = this.formatDuration(remaining);
 
-            // 警報 (精準判斷：跨過提前時間時觸發)；已停用的分流不響
-            if (!this.isChannelDisabled(mapId)
+            // 警報 (精準判斷：跨過提前時間時觸發)；已停用或個人已靜音的分流不響
+            if (!this.isChannelDisabled(mapId) && !this.isMapMuted(mapId)
                 && remaining <= CONFIG.ALARM_BEFORE && prevRemaining > CONFIG.ALARM_BEFORE) {
                 this.playAlarm();
             }
@@ -1990,8 +2197,8 @@ class SoulstoneTracker {
             const despawnRemaining = DESPAWN - spawnAge;
             const nextCycleTime = new Date(currentNextSpawn + CYCLE);
 
-            // 靈石剛出現時觸發專屬音效（精準判斷：從大於0變成小於等於0的瞬間）；已停用的分流不響
-            if (!this.isChannelDisabled(mapId) && remaining <= 0 && prevRemaining > 0) {
+            // 靈石剛出現時觸發專屬音效（精準判斷：從大於0變成小於等於0的瞬間）；已停用或個人已靜音的分流不響
+            if (!this.isChannelDisabled(mapId) && !this.isMapMuted(mapId) && remaining <= 0 && prevRemaining > 0) {
                 this.playSpawnSound();
             }
 
@@ -2184,10 +2391,21 @@ class SoulstoneTracker {
     }
 
     startUpdateLoop() {
-        // Update every second
-        setInterval(() => {
-            this.updateAllDisplays();
-        }, 1000);
+        const tick = () => this.updateAllDisplays();
+        const fallback = () => {
+            if (!this._tickFallback) this._tickFallback = setInterval(tick, 1000);
+        };
+        // 用 Web Worker 當節拍器：分頁在背景時，主執行緒的 setInterval 會被瀏覽器降到
+        // 每分鐘一次（提醒會延遲），Worker 的計時器不受影響，所以倒數與警報仍準時。
+        try {
+            const blob = new Blob(['setInterval(function(){postMessage(0)},1000)'],
+                                  { type: 'application/javascript' });
+            this.tickWorker = new Worker(URL.createObjectURL(blob));
+            this.tickWorker.onmessage = tick;
+            this.tickWorker.onerror = () => { this.tickWorker = null; fallback(); };
+        } catch (e) {
+            fallback();
+        }
     }
 
     // ================================
@@ -2348,6 +2566,14 @@ class SoulstoneTracker {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.toggleChannelDisabled(e.currentTarget.dataset.map);
+            });
+        });
+
+        // 平原伺服器個人靜音開關（僅影響自己的瀏覽器，關閉該伺服器平原的聲音與視覺提醒）
+        document.querySelectorAll('.board-mute-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.toggleBoardMuted(e.currentTarget.dataset.board);
             });
         });
 

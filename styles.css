@@ -1111,7 +1111,7 @@ body.blood-mode .site-header {
 .time-editor-hint.err { color: var(--status-danger); }
 
 /* ================================
-   血風平原：兩個伺服器 board
+   血風平原：兩個伺服器 board 與個人靜音開關
 ================================ */
 .plain-boards {
     display: flex;
@@ -1120,8 +1120,65 @@ body.blood-mode .site-header {
     align-self: start;
 }
 
-.server-tag {
+.plain-header-actions {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.board-mute-btn {
+    background: rgba(251, 191, 36, 0.16);
+    color: #fde68a;
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    font-family: var(--font-main);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+}
+
+.board-mute-btn:hover {
+    background: rgba(251, 191, 36, 0.28);
+    border-color: rgba(251, 191, 36, 0.85);
+}
+
+.board-mute-btn:active {
+    transform: scale(0.96);
+}
+
+.board-mute-btn.is-muted {
+    background: rgba(107, 114, 128, 0.28);
+    color: #cbd5e1;
+    border-color: rgba(148, 163, 184, 0.6);
+}
+
+/* 當該伺服器平原被個人設為靜音時：壓暗畫面並關閉所有閃爍/高亮通知特效（僅影響自己網頁） */
+.blood-hero-board.board-muted {
+    border-color: rgba(107, 114, 128, 0.35);
+    border-top-color: #64748b;
+}
+
+.blood-hero-board.board-muted .blood-quick-bar,
+.blood-hero-board.board-muted .blood-channels-container {
+    opacity: 0.42;
+    filter: grayscale(0.75);
+    transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.blood-hero-board.board-muted .map-card,
+.blood-hero-board.board-muted .timer-countdown,
+.blood-hero-board.board-muted .blinking-text,
+.blood-hero-board.board-muted .quick-kill-btn {
+    animation: none !important;
+    box-shadow: none !important;
+}
+
+.server-tag {
     flex-shrink: 0;
     font-size: 0.92rem;
     font-weight: 900;
