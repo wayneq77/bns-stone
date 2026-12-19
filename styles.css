@@ -2,11 +2,11 @@
    CSS Variables & Reset
 ================================ */
 :root {
-    --bg-dark: #0a0a0f;
-    --bg-card: #12121a;
-    --bg-card-hover: #1a1a25;
-    --bg-input: #0d0d14;
-    --border-color: #2a2a3a;
+    --bg-dark: #07090e;
+    --bg-card: #111520;
+    --bg-card-hover: #181e2d;
+    --bg-input: #0b0e16;
+    --border-color: #252c3d;
     --border-glow: #ff6b35;
 
     --text-primary: #f3f4f6;
@@ -53,6 +53,16 @@ body {
     min-height: 100vh;
     overflow-x: hidden;
     position: relative;
+    -webkit-font-smoothing: antialiased;
+}
+
+button, select, input {
+    font-family: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
 }
 
 /* ================================
@@ -594,16 +604,91 @@ body {
     align-items: center;
 }
 
-/* 右上角：台灣目前時間（含秒數） */
+/* 右上角：台灣目前時間（含秒數）與控制列 */
 .header-clock {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    background: #1f2937;
-    padding: 7px 12px;
-    border-radius: 4px;
-    border: 1px solid #374151;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    background: rgba(17, 24, 39, 0.85);
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     white-space: nowrap;
+}
+
+.header-select,
+.header-btn,
+.alarm-time-btn {
+    height: 36px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, filter 0.15s ease;
+}
+
+.header-select {
+    background: rgba(30, 41, 59, 0.9);
+    color: var(--text-primary);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 0 10px;
+}
+
+.header-select:hover {
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+.header-btn {
+    background: rgba(30, 41, 59, 0.9);
+    color: var(--text-primary);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.header-btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+.header-btn.lang-btn {
+    padding: 0 14px;
+}
+
+.alarm-time-btn {
+    background: rgba(17, 24, 39, 0.95);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.65);
+    padding: 0 10px;
+    min-width: 44px;
+    font-variant-numeric: tabular-nums;
+}
+
+.alarm-time-btn:hover {
+    background: rgba(251, 191, 36, 0.12);
+    border-color: #fbbf24;
+}
+
+.header-btn:active,
+.alarm-time-btn:active {
+    transform: translateY(1px);
+}
+
+.explanation-box {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%), rgba(11, 15, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    border-radius: var(--radius-lg);
+    color: #cbd5e1;
+    font-size: 0.9rem;
+    line-height: 1.65;
 }
 
 .header-clock .clock-label {
@@ -730,12 +815,12 @@ body.blood-mode .site-header {
 }
 
 .blood-hero-board {
-    background: var(--bg-card);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%), var(--bg-card);
     border: 1px solid rgba(239, 68, 68, 0.35);
     border-top: 3px solid var(--accent-orange);
-    border-radius: var(--radius-md);
-    padding: 10px 12px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    border-radius: var(--radius-lg);
+    padding: 12px 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px rgba(0, 0, 0, 0.48);
 }
 
 .blood-hero-board.plain-board {
@@ -1350,5 +1435,17 @@ body.blood-mode .site-header {
     /* 平原快捷列只有 2 顆，讓它們平均填滿整列 */
     .blood-quick-bar.plain-quick-bar .quick-kill-btn {
         flex: 1 1 0;
+    }
+
+    .explanation-box {
+        padding: 1rem;
+        margin-top: 1.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
     }
 }
