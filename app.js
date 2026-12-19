@@ -477,14 +477,14 @@ class SoulstoneTracker {
             grid.classList.add('blood-grid');
 
             const logoIcon = document.querySelector('.logo-icon');
-            if (logoIcon) logoIcon.textContent = '👹';
+            if (logoIcon) logoIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c2.5 3.2 5 5.4 5 9a5 5 0 0 1-10 0c0-3.6 2.5-5.8 5-9Z" fill="rgba(255,107,53,0.22)"/><path d="M12 11c1.2 1.4 2 2.4 2 4a2 2 0 0 1-4 0c0-1.6.8-2.6 2-4Z"/><path d="M5 5l2.5 2.5M19 5l-2.5 2.5"/></svg>';
 
             // 左邊：血風高原 (5分流)
             const highlandBoard = document.createElement('div');
             highlandBoard.className = 'blood-hero-board highland-board';
             highlandBoard.innerHTML = `
                 <div class="blood-hero-header">
-                    <div class="blood-hero-icon">👹</div>
+                    <div class="blood-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c2.5 3.2 5 5.4 5 9a5 5 0 0 1-10 0c0-3.6 2.5-5.8 5-9Z" fill="rgba(255,107,53,0.25)"/><path d="M12 11c1.2 1.4 2 2.4 2 4a2 2 0 0 1-4 0c0-1.6.8-2.6 2-4Z"/><path d="M5 5l2.5 2.5M19 5l-2.5 2.5"/></svg></div>
                     <div class="blood-hero-text">
                         <h2 class="blood-hero-title" data-i18n="bloodBannerTitle">血風高原 BOSS (5分流)</h2>
                         <p class="blood-hero-desc" data-i18n="bloodBannerDesc">死掉後 3 小時（180 分鐘）再次出現 · 即將出現預告 10 分鐘</p>
@@ -509,7 +509,7 @@ class SoulstoneTracker {
                 board.dataset.board = server.id;
                 board.innerHTML = `
                     <div class="blood-hero-header">
-                        <div class="blood-hero-icon plain-icon">⚔️</div>
+                        <div class="blood-hero-icon plain-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></div>
                         <div class="blood-hero-text">
                             <h2 class="blood-hero-title" data-i18n="bloodPlainBannerTitle">血風平原 BOSS (2分流)</h2>
                         </div>
@@ -2318,8 +2318,10 @@ class SoulstoneTracker {
 
     updateAlarmBtn(btn) {
         if (!btn) return;
-        btn.textContent = this.alarmEnabled ? '🔔' : '🔕';
-        btn.style.background = this.alarmEnabled ? 'var(--accent-orange)' : '#374151';
+        btn.innerHTML = this.alarmEnabled
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+        btn.style.background = this.alarmEnabled ? 'var(--accent-orange)' : '';
         const statusText = this.alarmEnabled ? t('alarmOn') : t('alarmOff');
         const settingText = t('alarmSetting', this.alarmMinutes);
         btn.title = `${statusText} | ${settingText}\n(右鍵切換提醒時間)`;
