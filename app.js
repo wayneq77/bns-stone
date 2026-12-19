@@ -347,32 +347,31 @@ class SoulstoneTracker {
         this.adjustingUntil = 0;
         this.ADJUST_PIN_DURATION = 10000; // 停止操作 10 秒後自動解除固定
 
-        // Audio Context unlocker for Autoplay policies
+        // Audio Context unlocker + Screen Wake Lock for mobile/tablet
         this.audioCtx = null;
         this.hasInteracted = false;
-        
-        const unlockAudio = () => {
-            if (this.hasInteracted) return;
-            this.hasInteracted = true;
-            try {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (AudioContext) {
-                    this.audioCtx = new AudioContext();
-                    if (this.audioCtx.state === 'suspended') {
-                        this.audioCtx.resume();
-                    }
-                }
-            } catch (e) {}
-            
-            document.removeEventListener('click', unlockAudio);
-            document.removeEventListener('keydown', unlockAudio);
-            document.removeEventListener('touchstart', unlockAudio);
-        };
-        
-        document.addEventListener('click', unlockAudio);
-        document.addEventListener('keydown', unlockAudio);
-        document.addEventListener('touchstart', unlockAudio);
+        this._audioBufferUnlocked = false;
+        this.wakeLock = null;
 
+        const onUserGesture = () => {
+            this.ensureAudioUnlocked();
+            this.requestWakeLock();
+        };
+
+        document.addEventListener('pointerdown', onUserGesture, { passive: true });
+        document.addEventListener('touchstart', onUserGesture, { passive: true });
+        document.addEventListener('click', onUserGesture, { passive: true });
+        document.addEventListener('keydown', onUserGesture);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (this.audioCtx && this.audioCtx.state !== 'running') {
+                    this.audioCtx.resume().catch(() => {});
+                }
+                this.requestWakeLock();
+            }
+        });
+
+        this.requestWakeLock();
         this.init();
     }
 
@@ -2169,7 +2168,7 @@ class SoulstoneTracker {
             // 警報 (精準判斷：跨過提前時間時觸發)；已停用或個人已靜音的分流不響
             if (!this.isChannelDisabled(mapId) && !this.isMapMuted(mapId)
                 && remaining <= CONFIG.ALARM_BEFORE && prevRemaining > CONFIG.ALARM_BEFORE) {
-                this.playAlarm();
+                this.triggerAlert(mapId, 'soon');
             }
             
             if (remaining <= CONFIG.WARNING_BEFORE) {
@@ -2198,7 +2197,7 @@ class SoulstoneTracker {
 
             // 靈石剛出現時觸發專屬音效（精準判斷：從大於0變成小於等於0的瞬間）；已停用或個人已靜音的分流不響
             if (!this.isChannelDisabled(mapId) && !this.isMapMuted(mapId) && remaining <= 0 && prevRemaining > 0) {
-                this.playSpawnSound();
+                this.triggerAlert(mapId, 'spawn');
             }
 
             nextEl.closest('.timer-row').querySelector('.timer-label').textContent = t('nextWave');
@@ -2327,68 +2326,142 @@ class SoulstoneTracker {
         btn.title = `${statusText} | ${settingText}\n(右鍵切換提醒時間)`;
     }
 
-    // 提前警報音效：柔和的 Ding-Dong
-    playAlarm() {
-        if (!this.alarmEnabled || !this.hasInteracted || !this.audioCtx) return;
-
+    ensureAudioUnlocked() {
+        this.hasInteracted = true;
         try {
-            const ctx = this.audioCtx;
-            if (ctx.state === 'suspended') return;
-            
-            const playTone = (freq, startTime, duration) => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, startTime);
-                gain.gain.setValueAtTime(0, startTime);
-                gain.gain.linearRampToValueAtTime(0.4, startTime + 0.05);
-                gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(startTime);
-                osc.stop(startTime + duration);
-            };
-
-            const now = ctx.currentTime;
-            playTone(880, now, 0.4);           // A5 - ding
-            playTone(1108.73, now + 0.2, 0.4); // C#6 - dong
-        } catch (e) { /* fail silently */ }
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!this.audioCtx) {
+                this.audioCtx = new AudioCtx();
+            }
+            if (this.audioCtx.state === 'suspended' || this.audioCtx.state === 'interrupted') {
+                this.audioCtx.resume().catch(() => {});
+            }
+            // iOS Safari 靜音緩衝解鎖：確保第一次觸控後就能出聲
+            if (!this._audioBufferUnlocked && this.audioCtx.state === 'running') {
+                const buf = this.audioCtx.createBuffer(1, 1, 22050);
+                const src = this.audioCtx.createBufferSource();
+                src.buffer = buf;
+                src.connect(this.audioCtx.destination);
+                src.start(0);
+                this._audioBufferUnlocked = true;
+            }
+        } catch (e) {}
+        return this.audioCtx;
     }
 
-    // 靈石出現音效：木琴聲 (兩聲)
-    playSpawnSound() {
-        if (!this.alarmEnabled || !this.hasInteracted || !this.audioCtx) return;
-
+    async requestWakeLock() {
+        if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+        if (this.wakeLock && !this.wakeLock.released) return;
         try {
-            const ctx = this.audioCtx;
-            if (ctx.state === 'suspended') return;
-            const now = ctx.currentTime;
+            this.wakeLock = await navigator.wakeLock.request('screen');
+            this.wakeLock.addEventListener('release', () => {
+                this.wakeLock = null;
+            });
+        } catch (e) {
+            // 瀏覽器或省電模式不允許時靜默忽略
+        }
+    }
 
-            // 產生木琴般的短促敲擊聲
-            const playMarimbaTone = (freq, startTime) => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                
-                // Sine 波加上極快的衰減，模仿木琴的共鳴
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, startTime);
-                
-                gain.gain.setValueAtTime(0, startTime);
-                gain.gain.linearRampToValueAtTime(0.8, startTime + 0.01); // 極快的 Attack
-                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3); // 短促的 Decay
-                
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(startTime);
-                osc.stop(startTime + 0.35);
-            };
+    triggerAlert(mapId, kind) {
+        if (!this.alarmEnabled) return;
+        if (kind === 'spawn') {
+            this.playSpawnSound();
+        } else {
+            this.playAlarm();
+        }
+        try {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(kind === 'spawn' ? [220, 100, 220, 100, 220] : [180, 90, 180]);
+            }
+        } catch (e) {}
+        const map = MAPS.find(m => m.id === mapId);
+        if (map) {
+            const label = map.channel ? `${map.name} ${map.channel}分流` : map.name;
+            const msg = kind === 'spawn'
+                ? `${label} ${t('spawning')}`
+                : `${label} ${t('statusUpcoming')} (${this.alarmMinutes}m)`;
+            this.showToast(msg);
+        }
+    }
 
-            // 四聲清脆的木琴敲擊
-            playMarimbaTone(1046.50, now);          // C6
-            playMarimbaTone(1174.66, now + 0.15);   // D6
-            playMarimbaTone(1318.51, now + 0.3);    // E6
-            playMarimbaTone(1567.98, now + 0.45);   // G6
-        } catch (e) { /* fail silently */ }
+    // 提前警報音效：柔和的 Ding-Dong
+    playAlarm() {
+        if (!this.alarmEnabled) return;
+        const ctx = this.audioCtx || this.ensureAudioUnlocked();
+        if (!ctx) return;
+
+        const play = () => {
+            try {
+                const playTone = (freq, startTime, duration) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, startTime);
+                    gain.gain.setValueAtTime(0, startTime);
+                    gain.gain.linearRampToValueAtTime(0.4, startTime + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(startTime);
+                    osc.stop(startTime + duration);
+                };
+
+                const now = ctx.currentTime;
+                playTone(880, now, 0.4);           // A5 - ding
+                playTone(1108.73, now + 0.2, 0.4); // C#6 - dong
+            } catch (e) { /* fail silently */ }
+        };
+
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+            ctx.resume().then(play).catch(() => {});
+        } else {
+            play();
+        }
+    }
+
+    // 靈石出現音效：木琴聲 (四聲)
+    playSpawnSound() {
+        if (!this.alarmEnabled) return;
+        const ctx = this.audioCtx || this.ensureAudioUnlocked();
+        if (!ctx) return;
+
+        const play = () => {
+            try {
+                const now = ctx.currentTime;
+
+                // 產生木琴般的短促敲擊聲
+                const playMarimbaTone = (freq, startTime) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    
+                    // Sine 波加上極快的衰減，模仿木琴的共鳴
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, startTime);
+                    
+                    gain.gain.setValueAtTime(0, startTime);
+                    gain.gain.linearRampToValueAtTime(0.8, startTime + 0.01); // 極快的 Attack
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3); // 短促的 Decay
+                    
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.35);
+                };
+
+                // 四聲清脆的木琴敲擊
+                playMarimbaTone(1046.50, now);          // C6
+                playMarimbaTone(1174.66, now + 0.15);   // D6
+                playMarimbaTone(1318.51, now + 0.3);    // E6
+                playMarimbaTone(1567.98, now + 0.45);   // G6
+            } catch (e) { /* fail silently */ }
+        };
+
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+            ctx.resume().then(play).catch(() => {});
+        } else {
+            play();
+        }
     }
 
     startUpdateLoop() {
@@ -2428,6 +2501,8 @@ class SoulstoneTracker {
         if (alarmToggle) {
             this.updateAlarmBtn(alarmToggle);
             alarmToggle.addEventListener('click', () => {
+                this.ensureAudioUnlocked();
+                this.requestWakeLock();
                 this.alarmEnabled = !this.alarmEnabled;
                 localStorage.setItem('soulstone-alarm-enabled', this.alarmEnabled);
                 this.updateAlarmBtn(alarmToggle);
