@@ -815,16 +815,23 @@ body.blood-mode .site-header {
 }
 
 .blood-hero-board {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%), var(--bg-card);
-    border: 1px solid rgba(239, 68, 68, 0.35);
+    background:
+        radial-gradient(420px 140px at 0% 0%, rgba(255, 107, 53, 0.1) 0%, transparent 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%),
+        var(--bg-card);
+    border: 1px solid rgba(255, 107, 53, 0.28);
     border-top: 3px solid var(--accent-orange);
-    border-radius: var(--radius-lg);
-    padding: 12px 14px;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px rgba(0, 0, 0, 0.48);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 34px rgba(0, 0, 0, 0.52);
 }
 
 .blood-hero-board.plain-board {
-    border-color: rgba(139, 92, 246, 0.4);
+    background:
+        radial-gradient(420px 140px at 0% 0%, rgba(139, 92, 246, 0.11) 0%, transparent 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%),
+        var(--bg-card);
+    border-color: rgba(139, 92, 246, 0.34);
     border-top: 3px solid #8b5cf6;
 }
 
@@ -832,25 +839,26 @@ body.blood-mode .site-header {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding-bottom: 8px;
-    margin-bottom: 8px;
-    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .blood-hero-icon {
-    font-size: 1.8rem;
-    width: 42px;
-    height: 42px;
+    font-size: 1.7rem;
+    width: 44px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--bg-input);
-    border: 1px solid rgba(239, 68, 68, 0.35);
-    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, rgba(255, 107, 53, 0.18), rgba(15, 23, 42, 0.9));
+    border: 1px solid rgba(255, 107, 53, 0.4);
+    border-radius: 11px;
     flex-shrink: 0;
 }
 
 .blood-hero-icon.plain-icon {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(15, 23, 42, 0.9));
     border-color: rgba(139, 92, 246, 0.45);
 }
 
@@ -869,17 +877,22 @@ body.blood-mode .site-header {
 .blood-channels-container {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 9px;
 }
 
 .blood-channel-card {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 7px 10px;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    gap: 7px;
+    padding: 10px 12px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.015) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.blood-channel-card:hover {
+    border-color: rgba(255, 255, 255, 0.18);
 }
 
 .blood-channel-card .card-header {
@@ -1088,24 +1101,25 @@ body.blood-mode .site-header {
 }
 
 .blood-ch-badge {
-    font-size: 1.15rem;
+    font-size: 1.12rem;
     font-weight: 900;
     color: #fee2e2;
-    background: rgba(239, 68, 68, 0.32);
-    border: 2px solid rgba(239, 68, 68, 0.7);
-    box-shadow: 0 0 14px rgba(239, 68, 68, 0.4);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.36), rgba(185, 28, 28, 0.25));
+    border: 1.5px solid rgba(239, 68, 68, 0.68);
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(239, 68, 68, 0.28);
     width: auto;
     min-width: 56px;
-    height: 44px;
-    padding: 0 10px;
+    height: 42px;
+    padding: 0 11px;
     letter-spacing: 0.02em;
 }
 
 .blood-ch-badge.plain-badge {
     color: #ede9fe;
-    background: rgba(139, 92, 246, 0.34);
-    border-color: rgba(139, 92, 246, 0.7);
-    box-shadow: 0 0 14px rgba(139, 92, 246, 0.4);
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.38), rgba(109, 40, 217, 0.26));
+    border-color: rgba(139, 92, 246, 0.68);
+    box-shadow: 0 2px 12px rgba(139, 92, 246, 0.28);
 }
 
 @media (max-width: 960px) {
@@ -1301,11 +1315,12 @@ body.blood-mode .site-header {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 12px 0;
+    margin: 10px 0 12px;
     padding: 10px;
-    background: rgba(0, 0, 0, 0.28);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
+    background: rgba(7, 9, 14, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
 }
 
 .quick-kill-btn {
@@ -1345,10 +1360,11 @@ body.blood-mode .site-header {
 
 /* BOSS 即將出現 / 出現中 → 綠色，可以按 */
 .quick-kill-btn.qk-live {
-    color: #d1fae5;
-    background: rgba(16, 185, 129, 0.32);
-    border-color: var(--btn-success);
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    color: #ecfdf5;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(5, 150, 105, 0.28));
+    border-color: #34d399;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* 已死掉 → 變暗，不再重複推算時間 */
