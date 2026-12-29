@@ -1210,38 +1210,19 @@ class SoulstoneTracker {
     }
 
     /**
-     * 偵測是否為觸控為主的行動裝置（手機原生 datetime-local 會隱藏秒數）
-     */
-    isCoarsePointer() {
-        return typeof window !== 'undefined'
-            && typeof window.matchMedia === 'function'
-            && window.matchMedia('(pointer: coarse)').matches;
-    }
-
-    /**
-     * 產生時間編輯器 HTML：桌面維持單一 datetime-local(step=1)，手機改用點選即反白且自動跳下一欄的 時:分:秒 輸入框
+     * 產生時間編輯器 HTML：桌面與手機統一使用點選即反白、打完 2 碼自動跳下一格的 時:分:秒 輸入框
      */
     buildTimeEditorHtml(mapId) {
-        if (this.isCoarsePointer()) {
-            return `
-                <div class="time-editor" hidden>
-                    <input type="date" class="time-editor-input time-editor-date" data-map="${mapId}" aria-label="日期">
-                    <div class="time-editor-hms" role="group" aria-label="時分秒">
-                        <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-hour" data-map="${mapId}" data-seg="hour" aria-label="時">
-                        <span class="time-editor-sep">:</span>
-                        <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-min" data-map="${mapId}" data-seg="min" aria-label="分">
-                        <span class="time-editor-sep">:</span>
-                        <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-sec" data-map="${mapId}" data-seg="sec" aria-label="秒">
-                    </div>
-                    <button type="button" class="btn btn-primary btn-sm time-editor-save" data-map="${mapId}" data-i18n="btnSaveTime">儲存</button>
-                    <button type="button" class="btn btn-ghost btn-sm time-editor-cancel" data-map="${mapId}" data-i18n="btnCancelEdit">取消</button>
-                    <span class="time-editor-hint"></span>
-                </div>
-            `;
-        }
         return `
             <div class="time-editor" hidden>
-                <input type="datetime-local" step="1" class="time-editor-input time-editor-dt" data-map="${mapId}">
+                <input type="date" class="time-editor-input time-editor-date" data-map="${mapId}" aria-label="日期">
+                <div class="time-editor-hms" role="group" aria-label="時分秒">
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-hour" data-map="${mapId}" data-seg="hour" aria-label="時">
+                    <span class="time-editor-sep">:</span>
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-min" data-map="${mapId}" data-seg="min" aria-label="分">
+                    <span class="time-editor-sep">:</span>
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-sec" data-map="${mapId}" data-seg="sec" aria-label="秒">
+                </div>
                 <button type="button" class="btn btn-primary btn-sm time-editor-save" data-map="${mapId}" data-i18n="btnSaveTime">儲存</button>
                 <button type="button" class="btn btn-ghost btn-sm time-editor-cancel" data-map="${mapId}" data-i18n="btnCancelEdit">取消</button>
                 <span class="time-editor-hint"></span>
@@ -1451,46 +1432,32 @@ class SoulstoneTracker {
         if (!card) return;
 
         const editor = card.querySelector('.time-editor');
-        const dtInput = editor?.querySelector('.time-editor-dt');
         const dateInput = editor?.querySelector('.time-editor-date');
         const hourInput = editor?.querySelector('.time-editor-hour');
         const minInput = editor?.querySelector('.time-editor-min');
         const secInput = editor?.querySelector('.time-editor-sec');
         const hint = editor?.querySelector('.time-editor-hint');
-        if (!editor) return;
+        if (!editor || !dateInput || !hourInput || !minInput || !secInput) return;
 
         const state = this.state[mapId];
         const formatted = this.formatLocalInput(state.nextSpawn || this.getCurrentServerTime(), this.currentTimeZone);
-
-        if (dtInput) {
-            dtInput.value = formatted;
-        } else if (dateInput && hourInput && minInput && secInput) {
-            const [datePart, timePart = '00:00:00'] = formatted.split('T');
-            const [hh = '00', mm = '00', ss = '00'] = timePart.split(':');
-            dateInput.value = datePart;
-            hourInput.value = hh;
-            minInput.value = mm;
-            secInput.value = ss;
-        } else {
-            return;
-        }
+        const [datePart, timePart = '00:00:00'] = formatted.split('T');
+        const [hh = '00', mm = '00', ss = '00'] = timePart.split(':');
+        dateInput.value = datePart;
+        hourInput.value = hh;
+        minInput.value = mm;
+        secInput.value = ss;
 
         if (hint) {
-            hint.textContent = dtInput
-                ? `時區 ${this.currentTimeZone} · 可直接輸入到秒`
-                : `時區 ${this.currentTimeZone} · 點時／分／秒即反白，打完 2 碼自動跳下一格`;
+            hint.textContent = `時區 ${this.currentTimeZone} · 預設選取「分」，打完 2 碼自動跳「秒」`;
             hint.className = 'time-editor-hint';
         }
 
         editor.hidden = false;
         card.querySelector('.timer-value')?.setAttribute('hidden', '');
         card.querySelector('.adjust-btns')?.setAttribute('hidden', '');
-        if (dtInput) {
-            dtInput.focus();
-        } else if (minInput) {
-            minInput.focus();
-            requestAnimationFrame(() => minInput.select());
-        }
+        minInput.focus();
+        requestAnimationFrame(() => minInput.select());
     }
 
     /**
@@ -1513,30 +1480,21 @@ class SoulstoneTracker {
     async saveManualTime(mapId) {
         const card = document.getElementById(`card-${mapId}`);
         const editor = card?.querySelector('.time-editor');
-        const dtInput = editor?.querySelector('.time-editor-dt');
         const dateInput = editor?.querySelector('.time-editor-date');
         const hourInput = editor?.querySelector('.time-editor-hour');
         const minInput = editor?.querySelector('.time-editor-min');
         const secInput = editor?.querySelector('.time-editor-sec');
         const hint = editor?.querySelector('.time-editor-hint');
+        if (!dateInput || !hourInput || !minInput || !secInput) return;
 
-        let target = null;
-        if (dtInput) {
-            if (dtInput.value && (!dtInput.validity || dtInput.validity.valid)) {
-                target = this.parseLocalInput(dtInput.value, this.currentTimeZone);
-            }
-        } else if (dateInput && hourInput && minInput && secInput) {
-            const dateVal = (dateInput.value || '').trim();
-            const pad2 = s => (/^\d{1,2}$/.test(s) ? s.padStart(2, '0') : '');
-            const hh = pad2(hourInput.value.trim());
-            const mm = pad2(minInput.value.trim());
-            const ss = secInput.value.trim() === '' ? '00' : pad2(secInput.value.trim());
-            if (hh && mm && ss && /^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
-                target = this.parseLocalInput(`${dateVal}T${hh}:${mm}:${ss}`, this.currentTimeZone);
-            }
-        } else {
-            return;
-        }
+        const dateVal = (dateInput.value || '').trim();
+        const pad2 = s => (/^\d{1,2}$/.test(s) ? s.padStart(2, '0') : '');
+        const hh = pad2(hourInput.value.trim());
+        const mm = pad2(minInput.value.trim());
+        const ss = secInput.value.trim() === '' ? '00' : pad2(secInput.value.trim());
+        const target = (hh && mm && ss && /^\d{4}-\d{2}-\d{2}$/.test(dateVal))
+            ? this.parseLocalInput(`${dateVal}T${hh}:${mm}:${ss}`, this.currentTimeZone)
+            : null;
 
         if (!target) {
             if (hint) {
@@ -2801,6 +2759,17 @@ class SoulstoneTracker {
                 if (digits.length === 1) {
                     input.value = `0${digits}`;
                 }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                const max = input.dataset.seg === 'hour' ? 23 : 59;
+                const cur = parseInt(input.value, 10);
+                const base = Number.isNaN(cur) ? 0 : cur;
+                const next = e.key === 'ArrowUp' ? (base + 1) % (max + 1) : (base + max) % (max + 1);
+                input.value = String(next).padStart(2, '0');
+                selectAll();
             });
         });
 
