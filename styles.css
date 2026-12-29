@@ -413,25 +413,27 @@ button, select, input {
 
 .adjust-btns {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
 }
 
 .adjust-row {
-    display: grid;
-    grid-template-columns: 28px repeat(2, minmax(46px, 1fr));
-    gap: 4px;
+    display: inline-flex;
     align-items: center;
+    gap: 3px;
 }
 
 .adjust-unit-tag {
     font-size: 0.72rem;
     font-weight: 800;
     text-align: center;
-    padding: 4px 2px;
+    padding: 4px 5px;
     border-radius: var(--radius-sm);
     line-height: 1;
     user-select: none;
+    white-space: nowrap;
 }
 
 .adjust-unit-min {
@@ -1140,18 +1142,17 @@ body.blood-mode .site-header {
 }
 
 .blood-channel-card .adjust-btns {
-    gap: 4px;
+    gap: 6px;
 }
 
 .blood-channel-card .adjust-row {
-    grid-template-columns: 28px repeat(2, minmax(56px, auto));
-    gap: 4px;
+    gap: 3px;
 }
 
 .blood-channel-card .btn-adjust {
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     font-weight: 900;
-    padding: 7px 3px;
+    padding: 6px 7px;
 }
 
 .blood-channel-card .card-actions {
@@ -1231,14 +1232,17 @@ body.blood-mode .site-header {
         gap: 6px;
     }
 
+    .blood-channel-card .adjust-btns {
+        gap: 5px;
+    }
+
     .blood-channel-card .adjust-row {
-        grid-template-columns: 26px repeat(2, minmax(56px, 1fr));
-        gap: 4px;
+        gap: 3px;
     }
 
     .blood-channel-card .btn-adjust {
-        font-size: 0.86rem;
-        padding: 7px 2px;
+        font-size: 0.84rem;
+        padding: 6px 6px;
     }
 }
 
