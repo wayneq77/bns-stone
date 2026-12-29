@@ -412,9 +412,38 @@ button, select, input {
 }
 
 .adjust-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.adjust-row {
     display: grid;
-    grid-template-columns: repeat(2, 36px); /* 2x2 layout as requested */
-    gap: 3px;
+    grid-template-columns: 28px repeat(4, minmax(42px, 1fr));
+    gap: 4px;
+    align-items: center;
+}
+
+.adjust-unit-tag {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-align: center;
+    padding: 4px 2px;
+    border-radius: var(--radius-sm);
+    line-height: 1;
+    user-select: none;
+}
+
+.adjust-unit-min {
+    color: #fde68a;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.adjust-unit-sec {
+    color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
 }
 
 .btn-adjust {
@@ -422,8 +451,8 @@ button, select, input {
     border: 1px solid #4b5563;
     color: #e5e7eb;
     border-radius: var(--radius-sm);
-    padding: 3px 0;
-    font-size: 0.85rem; /* Increased size */
+    padding: 4px 2px;
+    font-size: 0.8rem;
     font-weight: 700;
     font-family: var(--font-main);
     cursor: pointer;
@@ -432,11 +461,30 @@ button, select, input {
     align-items: center;
     justify-content: center;
     line-height: 1;
+    white-space: nowrap;
+}
+
+.btn-adjust-min {
+    border-color: rgba(251, 191, 36, 0.38);
+    color: #fef3c7;
+    background: rgba(251, 191, 36, 0.08);
+}
+
+.btn-adjust-sec {
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+    background: rgba(56, 189, 248, 0.1);
 }
 
 .btn-adjust:hover {
     background: var(--text-secondary);
     color: var(--bg-card);
+}
+
+.btn-adjust-sec:hover {
+    background: #38bdf8;
+    border-color: #38bdf8;
+    color: #0f172a;
 }
 
 .timer-countdown {
@@ -1092,14 +1140,18 @@ body.blood-mode .site-header {
 }
 
 .blood-channel-card .adjust-btns {
-    grid-template-columns: repeat(4, 50px);
+    gap: 4px;
+}
+
+.blood-channel-card .adjust-row {
+    grid-template-columns: 28px repeat(4, minmax(52px, auto));
     gap: 4px;
 }
 
 .blood-channel-card .btn-adjust {
-    font-size: 1.2rem; /* +20% */
+    font-size: 0.95rem;
     font-weight: 900;
-    padding: 7px 0;
+    padding: 7px 3px;
 }
 
 .blood-channel-card .card-actions {
@@ -1176,7 +1228,17 @@ body.blood-mode .site-header {
     .blood-channel-card .timer-value-container {
         flex-direction: column;
         align-items: flex-end;
-        gap: 4px;
+        gap: 6px;
+    }
+
+    .blood-channel-card .adjust-row {
+        grid-template-columns: 26px repeat(4, minmax(48px, 1fr));
+        gap: 3px;
+    }
+
+    .blood-channel-card .btn-adjust {
+        font-size: 0.86rem;
+        padding: 7px 2px;
     }
 }
 
@@ -1199,9 +1261,43 @@ body.blood-mode .site-header {
 
 .time-editor {
     display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.time-editor-fields {
+    display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.time-editor-hms {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.time-editor-part {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+.time-editor-sep {
+    color: var(--text-secondary);
+    font-weight: 800;
+}
+
+.time-editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .time-editor-input {
@@ -1214,6 +1310,20 @@ body.blood-mode .site-header {
     font-weight: 700;
     padding: 5px 8px;
     color-scheme: dark;
+}
+
+.time-editor-num {
+    width: 44px;
+    text-align: center;
+    padding: 5px 4px;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+}
+
+.time-editor-num::-webkit-outer-spin-button,
+.time-editor-num::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 
 .time-editor-input:focus {

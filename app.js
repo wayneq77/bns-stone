@@ -120,6 +120,8 @@ const I18N = {
         'editTimeHint': '點擊手動編輯出現時間',
         'btnSaveTime': '儲存',
         'btnCancelEdit': '取消',
+        'unitMin': '分',
+        'unitSec': '秒',
         'qkLabel': (n) => `血風${n}`,
         'qkPlainLabel': (n) => `平原${n}`,
         'qkStateWaiting': '等待設定',
@@ -218,6 +220,8 @@ const I18N = {
         'editTimeHint': 'Click to edit spawn time',
         'btnSaveTime': 'Save',
         'btnCancelEdit': 'Cancel',
+        'unitMin': 'min',
+        'unitSec': 'sec',
         'qkLabel': (n) => `BH${n}`,
         'qkPlainLabel': (n) => `BP${n}`,
         'qkStateWaiting': 'Pending',
@@ -584,18 +588,8 @@ class SoulstoneTracker {
                             <span class="timer-label" data-i18n="nextSpawn">下次出現</span>
                             <div class="timer-value-container">
                                 <span class="timer-value" id="next-${map.id}">--:--:--</span>
-                                <div class="adjust-btns">
-                                    <button class="btn-adjust" data-action="adjust" data-amount="-10" data-map="${map.id}">-10</button>
-                                    <button class="btn-adjust" data-action="adjust" data-amount="10" data-map="${map.id}">+10</button>
-                                    <button class="btn-adjust" data-action="adjust" data-amount="-1" data-map="${map.id}">-1</button>
-                                    <button class="btn-adjust" data-action="adjust" data-amount="1" data-map="${map.id}">+1</button>
-                                </div>
-                                <div class="time-editor" hidden>
-                                    <input type="datetime-local" step="1" class="time-editor-input" data-map="${map.id}">
-                                    <button class="btn btn-primary btn-sm time-editor-save" data-map="${map.id}" data-i18n="btnSaveTime">儲存</button>
-                                    <button class="btn btn-ghost btn-sm time-editor-cancel" data-map="${map.id}" data-i18n="btnCancelEdit">取消</button>
-                                    <span class="time-editor-hint"></span>
-                                </div>
+                                ${this.buildAdjustBtnsHtml(map.id)}
+                                ${this.buildTimeEditorHtml(map.id)}
                             </div>
                         </div>
                         <div class="timer-row">
@@ -622,7 +616,7 @@ class SoulstoneTracker {
                         <div style="color: white; font-weight: bold; margin-bottom: 4px;">🇹🇼 [TW] 繁體中文</div>
                         <ul style="margin: 0; padding-left: 20px;">
                             <li><strong>快捷列（血風1~血風5 / 平原1~平原2）：</strong>每個 board 上方都有位置固定的快捷列，就是各分流的「已死掉」按鈕；點擊後該分流的下次出現時間就設定為 <strong>當下時間的 180 分鐘（3小時）後</strong>，規則一律如此。只有 <strong>BOSS 預計出現時間的前 3 分鐘 ~ 出現後的 20 分鐘</strong>按鈕才會亮綠色可點擊，也就是 <strong>畫面顯示「出現中」的整段時間都一定點得動</strong>；還沒到時間就點，按鈕會直接寫出「還差幾分鐘」說明原因（不會再出現點了沒反應、還以為按鈕壞掉的情形）。</li>
-                            <li><strong>時間微調 (+10, -10, +1, -1)：</strong>若晚了幾分鐘才按按鈕，可使用微調按鈕往前或往後修正，讓各分流的倒數完美貼近真實時間。</li>
+                            <li><strong>時間微調（分：-10分, +10分, -1分, +1分 ／ 秒：-10秒, +10秒, -1秒, +1秒）：</strong>若晚了幾分鐘或幾秒才按按鈕，可使用對應的「分」或「秒」微調按鈕往前或往後修正，讓各分流的倒數完美貼近真實時間。點擊「下次出現」時間也可直接編輯至秒數（支援手機輸入）。</li>
                             <li><strong>固定：</strong>卡片右上角的「固定」可讓該分流固定在目前位置、不再跟著其他分流自動換位；進行時間微調時該卡會自動暫時固定並高亮，停止操作 10 秒後自動解除。按「取消固定」即可恢復依時間自動排序。此設定只影響自己看到的版面。</li>
                             <li><strong>停用 / 啟用：</strong>卡片右上角的「停用」可把目前沒在使用的分流（例如未開的 Ch.5）關閉，停用後該分流固定排在最下面、快捷列的那一格會整個變暗並標示「已停用」（格子不再直接消失，免得整排空白看起來像頁面壞掉）；再按一次「啟用」即可恢復。設定會同步到資料庫，所有人看到的都一樣。</li>
                         </ul>
@@ -631,7 +625,7 @@ class SoulstoneTracker {
                         <div style="color: white; font-weight: bold; margin-bottom: 4px;">🇬🇧 [EN] English</div>
                         <ul style="margin: 0; padding-left: 20px;">
                             <li><strong>Quick Bar (BH1~BH5 = Bloodstorm Highlands / BP1~BP2 = Bloodstorm Plains):</strong> Each board has a fixed quick row above the cards which acts as the "Boss Killed" button for that channel. Clicking it always sets the channel's next spawn to <strong>180 minutes (3 hours)</strong> from now. The button is green and clickable <strong>from 3 minutes before the recorded spawn time until 20 minutes after it</strong>, i.e. <strong>it is always clickable for the whole period the card shows "Active"</strong>. Clicking it too early now shows "Wait N min" on the button instead of doing nothing silently.</li>
-                            <li><strong>Adjust Buttons (+10, -10, +1, -1):</strong> Use these to fine-tune each channel's spawn timer if recorded slightly late.</li>
+                            <li><strong>Adjust Buttons (Min: -10m, +10m, -1m, +1m / Sec: -10s, +10s, -1s, +1s):</strong> Use the minute or second row to fine-tune each channel's spawn timer if recorded slightly late. Tap the Next Spawn time to edit directly down to seconds on mobile or desktop.</li>
                             <li><strong>Pin:</strong> The "固定" button on each card keeps that channel at its current position so it no longer re-orders with the others. Adjusting a channel auto-pins and highlights it for 10s after you stop. Click "取消固定" to resume sorting by time. This setting is personal to you.</li>
                             <li><strong>Disable / Enable:</strong> The "停用" button on each card switches off an unused channel (e.g. Ch.5). Disabled channels are pinned to the bottom and their quick-bar cell stays in place but is dimmed and labelled "Disabled" (the cell no longer disappears, so the row never looks broken). Click "啟用" to bring it back. The setting is stored in the database, so everyone sees the same state.</li>
                         </ul>
@@ -660,18 +654,8 @@ class SoulstoneTracker {
                         <span class="timer-label" data-i18n="nextSpawn">下次出現</span>
                         <div class="timer-value-container">
                             <span class="timer-value" id="next-${map.id}">--:--:--</span>
-                            <div class="adjust-btns">
-                                <button class="btn-adjust" data-action="adjust" data-amount="-10" data-map="${map.id}">-10</button>
-                                <button class="btn-adjust" data-action="adjust" data-amount="10" data-map="${map.id}">+10</button>
-                                <button class="btn-adjust" data-action="adjust" data-amount="-1" data-map="${map.id}">-1</button>
-                                <button class="btn-adjust" data-action="adjust" data-amount="1" data-map="${map.id}">+1</button>
-                            </div>
-                            <div class="time-editor" hidden>
-                                <input type="datetime-local" step="1" class="time-editor-input" data-map="${map.id}">
-                                <button class="btn btn-primary btn-sm time-editor-save" data-map="${map.id}" data-i18n="btnSaveTime">儲存</button>
-                                <button class="btn btn-ghost btn-sm time-editor-cancel" data-map="${map.id}" data-i18n="btnCancelEdit">取消</button>
-                                <span class="time-editor-hint"></span>
-                            </div>
+                            ${this.buildAdjustBtnsHtml(map.id)}
+                            ${this.buildTimeEditorHtml(map.id)}
                         </div>
                     </div>
                     <div class="timer-row">
@@ -1202,13 +1186,73 @@ class SoulstoneTracker {
     }
 
     /**
-     * 微調時間：呼叫伺服器端 RPC，在資料庫上直接對 next_spawn 加減
+     * 產生分鐘與秒數微調按鈕組 HTML
      */
-    async adjustTime(mapId, minutesToAdd) {
+    buildAdjustBtnsHtml(mapId) {
+        return `
+            <div class="adjust-btns">
+                <div class="adjust-row adjust-row-min" aria-label="調整分鐘">
+                    <span class="adjust-unit-tag adjust-unit-min" data-i18n="unitMin">分</span>
+                    <button type="button" class="btn-adjust btn-adjust-min" data-action="adjust" data-unit="minute" data-amount="-10" data-map="${mapId}">-10分</button>
+                    <button type="button" class="btn-adjust btn-adjust-min" data-action="adjust" data-unit="minute" data-amount="10" data-map="${mapId}">+10分</button>
+                    <button type="button" class="btn-adjust btn-adjust-min" data-action="adjust" data-unit="minute" data-amount="-1" data-map="${mapId}">-1分</button>
+                    <button type="button" class="btn-adjust btn-adjust-min" data-action="adjust" data-unit="minute" data-amount="1" data-map="${mapId}">+1分</button>
+                </div>
+                <div class="adjust-row adjust-row-sec" aria-label="調整秒數">
+                    <span class="adjust-unit-tag adjust-unit-sec" data-i18n="unitSec">秒</span>
+                    <button type="button" class="btn-adjust btn-adjust-sec" data-action="adjust" data-unit="second" data-amount="-10" data-map="${mapId}">-10秒</button>
+                    <button type="button" class="btn-adjust btn-adjust-sec" data-action="adjust" data-unit="second" data-amount="10" data-map="${mapId}">+10秒</button>
+                    <button type="button" class="btn-adjust btn-adjust-sec" data-action="adjust" data-unit="second" data-amount="-1" data-map="${mapId}">-1秒</button>
+                    <button type="button" class="btn-adjust btn-adjust-sec" data-action="adjust" data-unit="second" data-amount="1" data-map="${mapId}">+1秒</button>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * 產生支援手機直接編輯到秒數的時間編輯器 HTML
+     */
+    buildTimeEditorHtml(mapId) {
+        return `
+            <div class="time-editor" hidden>
+                <div class="time-editor-fields">
+                    <input type="date" class="time-editor-input time-editor-date" data-map="${mapId}" aria-label="日期">
+                    <div class="time-editor-hms" role="group" aria-label="時分秒">
+                        <label class="time-editor-part">
+                            <input type="number" inputmode="numeric" min="0" max="23" class="time-editor-input time-editor-num time-editor-hour" data-map="${mapId}" aria-label="時">
+                            <span>時</span>
+                        </label>
+                        <span class="time-editor-sep">:</span>
+                        <label class="time-editor-part">
+                            <input type="number" inputmode="numeric" min="0" max="59" class="time-editor-input time-editor-num time-editor-min" data-map="${mapId}" aria-label="分">
+                            <span>分</span>
+                        </label>
+                        <span class="time-editor-sep">:</span>
+                        <label class="time-editor-part">
+                            <input type="number" inputmode="numeric" min="0" max="59" class="time-editor-input time-editor-num time-editor-sec" data-map="${mapId}" aria-label="秒">
+                            <span>秒</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="time-editor-actions">
+                    <button type="button" class="btn btn-primary btn-sm time-editor-save" data-map="${mapId}" data-i18n="btnSaveTime">儲存</button>
+                    <button type="button" class="btn btn-ghost btn-sm time-editor-cancel" data-map="${mapId}" data-i18n="btnCancelEdit">取消</button>
+                </div>
+                <span class="time-editor-hint"></span>
+            </div>
+        `;
+    }
+
+    /**
+     * 微調時間：分鐘呼叫伺服器端 RPC，秒數直接更新並同步至資料庫
+     */
+    async adjustTime(mapId, amount, unit = 'minute') {
         const state = this.state[mapId];
         if (!state.nextSpawn) {
             return;
         }
+
+        const deltaMs = unit === 'second' ? amount * 1000 : amount * 60 * 1000;
 
         // 調整期間暫時固定並高亮該分流，避免卡片換位造成誤觸
         this.markAdjusting(mapId);
@@ -1216,12 +1260,26 @@ class SoulstoneTracker {
 
         if (!this.supabase) {
             // Fallback: 本地計算
-            state.nextSpawn = new Date(state.nextSpawn.getTime() + minutesToAdd * 60 * 1000);
+            state.nextSpawn = new Date(state.nextSpawn.getTime() + deltaMs);
             this.rawNextSpawn[mapId] = new Date(state.nextSpawn.getTime());
-            if (state.cycleEndTime) state.cycleEndTime = new Date(state.cycleEndTime.getTime() + minutesToAdd * 60 * 1000);
+            if (state.cycleEndTime) state.cycleEndTime = new Date(state.cycleEndTime.getTime() + deltaMs);
             this.saveToLocalStorage();
             this.updateDisplay(mapId);
         // No toast
+            return;
+        }
+
+        if (unit === 'second') {
+            const baseNextSpawn = this.rawNextSpawn[mapId] || state.nextSpawn;
+            const nextSpawn = new Date(baseNextSpawn.getTime() + deltaMs);
+            state.nextSpawn = nextSpawn;
+            this.rawNextSpawn[mapId] = new Date(nextSpawn.getTime());
+            if (state.cycleEndTime) {
+                state.cycleEndTime = new Date(state.cycleEndTime.getTime() + deltaMs);
+            }
+            this.updateDisplay(mapId);
+            await this.saveToSupabase(mapId, true);
+            console.log(`[Adjust] adjustTime(${mapId}, ${amount}s) 成功`);
             return;
         }
 
@@ -1230,15 +1288,15 @@ class SoulstoneTracker {
         try {
             const { data, error } = await this.supabase.rpc('adjust_spawn_time', {
                 p_map_id: serverMapId,
-                p_minutes: minutesToAdd
+                p_minutes: amount
             });
             if (error) throw error;
             this.applyRpcResult(mapId, data, start);
-            console.log(`[RPC] adjust_spawn_time(${mapId}, ${minutesToAdd}) 成功`);
+            console.log(`[RPC] adjust_spawn_time(${mapId}, ${amount}) 成功`);
         } catch (e) {
             console.error('[RPC] adjust_spawn_time 失敗:', e);
             // Fallback
-            state.nextSpawn = new Date(state.nextSpawn.getTime() + minutesToAdd * 60 * 1000);
+            state.nextSpawn = new Date(state.nextSpawn.getTime() + deltaMs);
             this.rawNextSpawn[mapId] = new Date(state.nextSpawn.getTime());
             this.saveToSupabase(mapId, true);
             this.updateDisplay(mapId);
@@ -1360,21 +1418,31 @@ class SoulstoneTracker {
         if (!card) return;
 
         const editor = card.querySelector('.time-editor');
-        const input = editor?.querySelector('.time-editor-input');
+        const dateInput = editor?.querySelector('.time-editor-date');
+        const hourInput = editor?.querySelector('.time-editor-hour');
+        const minInput = editor?.querySelector('.time-editor-min');
+        const secInput = editor?.querySelector('.time-editor-sec');
         const hint = editor?.querySelector('.time-editor-hint');
-        if (!editor || !input) return;
+        if (!editor || !dateInput || !hourInput || !minInput || !secInput) return;
 
         const state = this.state[mapId];
-        input.value = this.formatLocalInput(state.nextSpawn || this.getCurrentServerTime(), this.currentTimeZone);
+        const formatted = this.formatLocalInput(state.nextSpawn || this.getCurrentServerTime(), this.currentTimeZone);
+        const [datePart, timePart = '00:00:00'] = formatted.split('T');
+        const [hh = '00', mm = '00', ss = '00'] = timePart.split(':');
+        dateInput.value = datePart;
+        hourInput.value = hh;
+        minInput.value = mm;
+        secInput.value = ss;
         if (hint) {
-            hint.textContent = `時區 ${this.currentTimeZone} · 可直接輸入到秒`;
+            hint.textContent = `時區 ${this.currentTimeZone} · 可直接輸入時分秒`;
             hint.className = 'time-editor-hint';
         }
 
         editor.hidden = false;
         card.querySelector('.timer-value')?.setAttribute('hidden', '');
         card.querySelector('.adjust-btns')?.setAttribute('hidden', '');
-        input.focus();
+        secInput.focus();
+        secInput.select();
     }
 
     /**
@@ -1397,14 +1465,29 @@ class SoulstoneTracker {
     async saveManualTime(mapId) {
         const card = document.getElementById(`card-${mapId}`);
         const editor = card?.querySelector('.time-editor');
-        const input = editor?.querySelector('.time-editor-input');
+        const dateInput = editor?.querySelector('.time-editor-date');
+        const hourInput = editor?.querySelector('.time-editor-hour');
+        const minInput = editor?.querySelector('.time-editor-min');
+        const secInput = editor?.querySelector('.time-editor-sec');
         const hint = editor?.querySelector('.time-editor-hint');
-        if (!input || !input.value) return;
+        if (!dateInput || !hourInput || !minInput || !secInput) return;
 
-        const target = this.parseLocalInput(input.value, this.currentTimeZone);
+        const dateVal = (dateInput.value || '').trim();
+        const h = parseInt(hourInput.value, 10);
+        const m = parseInt(minInput.value, 10);
+        const s = secInput.value === '' ? 0 : parseInt(secInput.value, 10);
+        const validParts = /^\d{4}-\d{2}-\d{2}$/.test(dateVal)
+            && Number.isInteger(h) && h >= 0 && h <= 23
+            && Number.isInteger(m) && m >= 0 && m <= 59
+            && Number.isInteger(s) && s >= 0 && s <= 59;
+
+        const pad2 = n => String(n).padStart(2, '0');
+        const target = validParts
+            ? this.parseLocalInput(`${dateVal}T${pad2(h)}:${pad2(m)}:${pad2(s)}`, this.currentTimeZone)
+            : null;
         if (!target) {
             if (hint) {
-                hint.textContent = '時間格式不正確';
+                hint.textContent = '時間格式不正確（時 0-23、分 0-59、秒 0-59）';
                 hint.className = 'time-editor-hint err';
             }
             return;
@@ -2585,7 +2668,8 @@ class SoulstoneTracker {
             btn.addEventListener('click', (e) => {
                 const mapId = e.currentTarget.dataset.map;
                 const amount = parseInt(e.currentTarget.dataset.amount, 10);
-                this.adjustTime(mapId, amount);
+                const unit = e.currentTarget.dataset.unit || 'minute';
+                this.adjustTime(mapId, amount, unit);
             });
         });
 
@@ -2618,6 +2702,18 @@ class SoulstoneTracker {
                 } else if (e.key === 'Escape') {
                     this.closeTimeEditor(input.dataset.map);
                 }
+            });
+        });
+
+        document.querySelectorAll('.time-editor-num').forEach(input => {
+            input.addEventListener('focus', () => input.select());
+            input.addEventListener('blur', () => {
+                if (input.value === '') return;
+                const max = parseInt(input.max, 10);
+                let val = parseInt(input.value, 10);
+                if (Number.isNaN(val)) val = 0;
+                val = Math.max(0, Math.min(max, val));
+                input.value = String(val).padStart(2, '0');
             });
         });
 
