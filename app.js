@@ -1379,13 +1379,40 @@ class SoulstoneTracker {
     }
 
     /**
-     * 把 "YYYY-MM-DDTHH:MM:SS" 視為 timeZone 的當地時間，轉成 Date
+     * 把 "YYYY-MM-DDTHH:MM:SS" 視為 timeZone 的當地時間，轉成 Date（嚴格防呆檢查年月日時分秒範圍）
      */
     parseLocalInput(value, timeZone) {
-        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(value || '');
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec((value || '').trim());
         if (!m) return null;
 
-        const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+        const year = +m[1];
+        const month = +m[2];
+        const day = +m[3];
+        const hour = +m[4];
+        const minute = +m[5];
+        const second = +(m[6] || 0);
+
+        if (
+            year < 2020 || year > 2099 ||
+            month < 1 || month > 12 ||
+            day < 1 || day > 31 ||
+            hour < 0 || hour > 23 ||
+            minute < 0 || minute > 59 ||
+            second < 0 || second > 59
+        ) {
+            return null;
+        }
+
+        const wallDate = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+        if (
+            wallDate.getUTCFullYear() !== year ||
+            wallDate.getUTCMonth() + 1 !== month ||
+            wallDate.getUTCDate() !== day
+        ) {
+            return null;
+        }
+
+        const wall = wallDate.getTime();
         // 兩段式校正，避免夏令時間造成誤差
         let ts = wall - this.getTimeZoneOffset(new Date(wall), timeZone);
         ts = wall - this.getTimeZoneOffset(new Date(ts), timeZone);
@@ -1477,20 +1504,15 @@ class SoulstoneTracker {
 
         let target = null;
         if (dtInput) {
-            if (!dtInput.value) return;
-            target = this.parseLocalInput(dtInput.value, this.currentTimeZone);
+            if (dtInput.value && (!dtInput.validity || dtInput.validity.valid)) {
+                target = this.parseLocalInput(dtInput.value, this.currentTimeZone);
+            }
         } else if (dateInput && hmsInput) {
             const dateVal = (dateInput.value || '').trim();
             const rawHms = (hmsInput.value || '').trim();
-            const m = /^(\d{2}):?(\d{2})(?::?(\d{2}))?$/.exec(rawHms);
-            const h = m ? parseInt(m[1], 10) : -1;
-            const min = m ? parseInt(m[2], 10) : -1;
-            const sec = m ? parseInt(m[3] || '0', 10) : -1;
-            const valid = /^\d{4}-\d{2}-\d{2}$/.test(dateVal)
-                && h >= 0 && h <= 23 && min >= 0 && min <= 59 && sec >= 0 && sec <= 59;
-            if (valid) {
-                const pad2 = n => String(n).padStart(2, '0');
-                target = this.parseLocalInput(`${dateVal}T${pad2(h)}:${pad2(min)}:${pad2(sec)}`, this.currentTimeZone);
+            const m = /^(\d{2}):(\d{2}):(\d{2})$/.exec(rawHms) || /^(\d{2})(\d{2})(\d{2})$/.exec(rawHms);
+            if (m && /^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+                target = this.parseLocalInput(`${dateVal}T${m[1]}:${m[2]}:${m[3]}`, this.currentTimeZone);
             }
         } else {
             return;
@@ -1498,7 +1520,7 @@ class SoulstoneTracker {
 
         if (!target) {
             if (hint) {
-                hint.textContent = '時間格式不正確（請輸入 HH:MM:SS）';
+                hint.textContent = '時間格式不正確（請輸入完整時分秒，且時 00-23、分 00-59、秒 00-59）';
                 hint.className = 'time-editor-hint err';
             }
             return;
