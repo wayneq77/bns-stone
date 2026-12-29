@@ -1278,11 +1278,25 @@ body.blood-mode .site-header {
     color-scheme: dark;
 }
 
-.time-editor-hms-text {
-    width: 108px;
+.time-editor-hms {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.time-editor-seg {
+    width: 48px;
+    min-height: 38px;
     text-align: center;
+    font-size: 1.05rem;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
+    padding: 6px 4px;
+}
+
+.time-editor-sep {
+    color: var(--text-secondary);
+    font-weight: 800;
+    font-size: 1.05rem;
 }
 
 .time-editor-input:focus {

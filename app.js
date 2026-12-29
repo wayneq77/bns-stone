@@ -1219,14 +1219,20 @@ class SoulstoneTracker {
     }
 
     /**
-     * 產生時間編輯器 HTML：桌面維持單一 datetime-local(step=1)，手機改用單一 HH:MM:SS 數字輸入免換格
+     * 產生時間編輯器 HTML：桌面維持單一 datetime-local(step=1)，手機改用點選即反白且自動跳下一欄的 時:分:秒 輸入框
      */
     buildTimeEditorHtml(mapId) {
         if (this.isCoarsePointer()) {
             return `
                 <div class="time-editor" hidden>
                     <input type="date" class="time-editor-input time-editor-date" data-map="${mapId}" aria-label="日期">
-                    <input type="text" inputmode="numeric" class="time-editor-input time-editor-hms-text" data-map="${mapId}" placeholder="HH:MM:SS" aria-label="時分秒">
+                    <div class="time-editor-hms" role="group" aria-label="時分秒">
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-hour" data-map="${mapId}" data-seg="hour" aria-label="時">
+                        <span class="time-editor-sep">:</span>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-min" data-map="${mapId}" data-seg="min" aria-label="分">
+                        <span class="time-editor-sep">:</span>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" class="time-editor-input time-editor-seg time-editor-sec" data-map="${mapId}" data-seg="sec" aria-label="秒">
+                    </div>
                     <button type="button" class="btn btn-primary btn-sm time-editor-save" data-map="${mapId}" data-i18n="btnSaveTime">儲存</button>
                     <button type="button" class="btn btn-ghost btn-sm time-editor-cancel" data-map="${mapId}" data-i18n="btnCancelEdit">取消</button>
                     <span class="time-editor-hint"></span>
@@ -1447,7 +1453,9 @@ class SoulstoneTracker {
         const editor = card.querySelector('.time-editor');
         const dtInput = editor?.querySelector('.time-editor-dt');
         const dateInput = editor?.querySelector('.time-editor-date');
-        const hmsInput = editor?.querySelector('.time-editor-hms-text');
+        const hourInput = editor?.querySelector('.time-editor-hour');
+        const minInput = editor?.querySelector('.time-editor-min');
+        const secInput = editor?.querySelector('.time-editor-sec');
         const hint = editor?.querySelector('.time-editor-hint');
         if (!editor) return;
 
@@ -1456,10 +1464,13 @@ class SoulstoneTracker {
 
         if (dtInput) {
             dtInput.value = formatted;
-        } else if (dateInput && hmsInput) {
+        } else if (dateInput && hourInput && minInput && secInput) {
             const [datePart, timePart = '00:00:00'] = formatted.split('T');
+            const [hh = '00', mm = '00', ss = '00'] = timePart.split(':');
             dateInput.value = datePart;
-            hmsInput.value = timePart;
+            hourInput.value = hh;
+            minInput.value = mm;
+            secInput.value = ss;
         } else {
             return;
         }
@@ -1467,14 +1478,19 @@ class SoulstoneTracker {
         if (hint) {
             hint.textContent = dtInput
                 ? `時區 ${this.currentTimeZone} · 可直接輸入到秒`
-                : `時區 ${this.currentTimeZone} · 直接輸入 6 碼時分秒`;
+                : `時區 ${this.currentTimeZone} · 點時／分／秒即反白，打完 2 碼自動跳下一格`;
             hint.className = 'time-editor-hint';
         }
 
         editor.hidden = false;
         card.querySelector('.timer-value')?.setAttribute('hidden', '');
         card.querySelector('.adjust-btns')?.setAttribute('hidden', '');
-        (dtInput || hmsInput).focus();
+        if (dtInput) {
+            dtInput.focus();
+        } else if (minInput) {
+            minInput.focus();
+            requestAnimationFrame(() => minInput.select());
+        }
     }
 
     /**
@@ -1499,7 +1515,9 @@ class SoulstoneTracker {
         const editor = card?.querySelector('.time-editor');
         const dtInput = editor?.querySelector('.time-editor-dt');
         const dateInput = editor?.querySelector('.time-editor-date');
-        const hmsInput = editor?.querySelector('.time-editor-hms-text');
+        const hourInput = editor?.querySelector('.time-editor-hour');
+        const minInput = editor?.querySelector('.time-editor-min');
+        const secInput = editor?.querySelector('.time-editor-sec');
         const hint = editor?.querySelector('.time-editor-hint');
 
         let target = null;
@@ -1507,12 +1525,14 @@ class SoulstoneTracker {
             if (dtInput.value && (!dtInput.validity || dtInput.validity.valid)) {
                 target = this.parseLocalInput(dtInput.value, this.currentTimeZone);
             }
-        } else if (dateInput && hmsInput) {
+        } else if (dateInput && hourInput && minInput && secInput) {
             const dateVal = (dateInput.value || '').trim();
-            const rawHms = (hmsInput.value || '').trim();
-            const m = /^(\d{2}):(\d{2}):(\d{2})$/.exec(rawHms) || /^(\d{2})(\d{2})(\d{2})$/.exec(rawHms);
-            if (m && /^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
-                target = this.parseLocalInput(`${dateVal}T${m[1]}:${m[2]}:${m[3]}`, this.currentTimeZone);
+            const pad2 = s => (/^\d{1,2}$/.test(s) ? s.padStart(2, '0') : '');
+            const hh = pad2(hourInput.value.trim());
+            const mm = pad2(minInput.value.trim());
+            const ss = secInput.value.trim() === '' ? '00' : pad2(secInput.value.trim());
+            if (hh && mm && ss && /^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+                target = this.parseLocalInput(`${dateVal}T${hh}:${mm}:${ss}`, this.currentTimeZone);
             }
         } else {
             return;
@@ -2738,89 +2758,49 @@ class SoulstoneTracker {
             });
         });
 
-        document.querySelectorAll('.time-editor-hms-text').forEach(input => {
-            const slotToPos = [0, 1, 3, 4, 6, 7, 8];
-            const posToSlot = (pos) => {
-                if (pos <= 2) return 0;
-                if (pos <= 5) return 2;
-                return 4;
-            };
-            const formatDigits = (digits) => `${digits[0]}${digits[1]}:${digits[2]}${digits[3]}:${digits[4]}${digits[5]}`;
-
-            const snapToSegment = () => {
-                const pos = input.selectionStart ?? 0;
-                const slot = posToSlot(pos);
-                input._hmsDigits = (input.value.replace(/\D/g, '') + '000000').slice(0, 6).split('');
-                const targetPos = slotToPos[slot];
-                requestAnimationFrame(() => input.setSelectionRange(targetPos, targetPos));
+        document.querySelectorAll('.time-editor-seg').forEach(input => {
+            const selectAll = () => {
+                requestAnimationFrame(() => {
+                    try {
+                        input.setSelectionRange(0, input.value.length);
+                    } catch (_) {
+                        input.select();
+                    }
+                });
             };
 
-            input.addEventListener('focus', () => {
-                input._hmsDigits = (input.value.replace(/\D/g, '') + '000000').slice(0, 6).split('');
-            });
-            input.addEventListener('click', snapToSegment);
+            input.addEventListener('focus', selectAll);
+            input.addEventListener('click', selectAll);
 
             input.addEventListener('input', () => {
-                const prevDigits = input._hmsDigits || (input.value.replace(/\D/g, '') + '000000').slice(0, 6).split('');
-                const raw = input.value;
-                const newDigitsOnly = raw.replace(/\D/g, '');
-                const caret = input.selectionStart ?? raw.length;
+                const digits = input.value.replace(/\D/g, '').slice(0, 2);
+                if (input.value !== digits) input.value = digits;
 
-                // 刪除冒號的情況（數字還是 6 碼但長度變 7）
-                if (raw.length === 7 && newDigitsOnly.length === 6) {
-                    const formatted = formatDigits(prevDigits);
-                    input.value = formatted;
-                    input._hmsDigits = prevDigits;
-                    const backPos = caret <= 3 ? 1 : 4;
-                    input.setSelectionRange(backPos, backPos);
-                    return;
-                }
-
-                // Backspace 刪掉 1 個數字（剩 5 碼）
-                if (newDigitsOnly.length === 5 && raw.length <= 7) {
-                    const deletedSlot = Math.max(0, Math.min(5, posToSlot(caret) + (caret === 1 || caret === 4 || caret === 7 ? 1 : 0)));
-                    const nextDigits = [...prevDigits];
-                    nextDigits[deletedSlot] = '0';
-                    input.value = formatDigits(nextDigits);
-                    input._hmsDigits = nextDigits;
-                    const pos = slotToPos[deletedSlot];
-                    input.setSelectionRange(pos, pos);
-                    return;
-                }
-
-                // 全選重打或貼上多碼
-                if (newDigitsOnly.length < 5) {
-                    const padded = (newDigitsOnly + '000000').slice(0, 6).split('');
-                    input.value = formatDigits(padded);
-                    input._hmsDigits = padded;
-                    const nextSlot = Math.min(6, newDigitsOnly.length);
-                    const pos = slotToPos[nextSlot];
-                    input.setSelectionRange(pos, pos);
-                    return;
-                }
-
-                // 覆寫模式：輸入 1 碼或多碼時，從游標前的起始 slot 依序覆寫分／秒，不影響前面的時／分
-                const insertedCount = newDigitsOnly.length - 6;
-                if (insertedCount > 0) {
-                    const beforeCaretDigits = raw.slice(0, caret).replace(/\D/g, '');
-                    const insertedDigits = beforeCaretDigits.slice(-insertedCount);
-                    const startSlot = Math.max(0, Math.min(5, beforeCaretDigits.length - insertedCount));
-                    const nextDigits = [...prevDigits];
-                    for (let i = 0; i < insertedDigits.length && startSlot + i < 6; i++) {
-                        nextDigits[startSlot + i] = insertedDigits[i];
+                if (digits.length === 2) {
+                    const editor = input.closest('.time-editor');
+                    const seg = input.dataset.seg;
+                    const nextSeg = seg === 'hour' ? 'min' : (seg === 'min' ? 'sec' : null);
+                    if (nextSeg) {
+                        const nextInput = editor?.querySelector(`.time-editor-${nextSeg}`);
+                        if (nextInput) {
+                            nextInput.focus();
+                            requestAnimationFrame(() => {
+                                try {
+                                    nextInput.setSelectionRange(0, nextInput.value.length);
+                                } catch (_) {
+                                    nextInput.select();
+                                }
+                            });
+                        }
                     }
-                    input.value = formatDigits(nextDigits);
-                    input._hmsDigits = nextDigits;
-                    const nextSlot = Math.min(6, startSlot + insertedDigits.length);
-                    const pos = slotToPos[nextSlot];
-                    input.setSelectionRange(pos, pos);
-                    return;
                 }
+            });
 
-                // Fallback
-                const fallbackDigits = (newDigitsOnly + '000000').slice(0, 6).split('');
-                input.value = formatDigits(fallbackDigits);
-                input._hmsDigits = fallbackDigits;
+            input.addEventListener('blur', () => {
+                const digits = input.value.replace(/\D/g, '');
+                if (digits.length === 1) {
+                    input.value = `0${digits}`;
+                }
             });
         });
 
