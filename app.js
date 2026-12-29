@@ -1226,7 +1226,7 @@ class SoulstoneTracker {
             return `
                 <div class="time-editor" hidden>
                     <input type="date" class="time-editor-input time-editor-date" data-map="${mapId}" aria-label="日期">
-                    <input type="text" inputmode="numeric" maxlength="8" class="time-editor-input time-editor-hms-text" data-map="${mapId}" placeholder="HH:MM:SS" aria-label="時分秒">
+                    <input type="text" inputmode="numeric" class="time-editor-input time-editor-hms-text" data-map="${mapId}" placeholder="HH:MM:SS" aria-label="時分秒">
                     <button type="button" class="btn btn-primary btn-sm time-editor-save" data-map="${mapId}" data-i18n="btnSaveTime">儲存</button>
                     <button type="button" class="btn btn-ghost btn-sm time-editor-cancel" data-map="${mapId}" data-i18n="btnCancelEdit">取消</button>
                     <span class="time-editor-hint"></span>
