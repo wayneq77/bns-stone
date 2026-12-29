@@ -1261,43 +1261,9 @@ body.blood-mode .site-header {
 
 .time-editor {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-}
-
-.time-editor-fields {
-    display: flex;
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-    justify-content: flex-end;
-}
-
-.time-editor-hms {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-}
-
-.time-editor-part {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-    font-weight: 700;
-}
-
-.time-editor-sep {
-    color: var(--text-secondary);
-    font-weight: 800;
-}
-
-.time-editor-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
 }
 
 .time-editor-input {
@@ -1312,18 +1278,11 @@ body.blood-mode .site-header {
     color-scheme: dark;
 }
 
-.time-editor-num {
-    width: 44px;
+.time-editor-hms-text {
+    width: 108px;
     text-align: center;
-    padding: 5px 4px;
     font-variant-numeric: tabular-nums;
-    -moz-appearance: textfield;
-}
-
-.time-editor-num::-webkit-outer-spin-button,
-.time-editor-num::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+    letter-spacing: 0.04em;
 }
 
 .time-editor-input:focus {
