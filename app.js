@@ -2739,15 +2739,88 @@ class SoulstoneTracker {
         });
 
         document.querySelectorAll('.time-editor-hms-text').forEach(input => {
+            const slotToPos = [0, 1, 3, 4, 6, 7, 8];
+            const posToSlot = (pos) => {
+                if (pos <= 2) return 0;
+                if (pos <= 5) return 2;
+                return 4;
+            };
+            const formatDigits = (digits) => `${digits[0]}${digits[1]}:${digits[2]}${digits[3]}:${digits[4]}${digits[5]}`;
+
+            const snapToSegment = () => {
+                const pos = input.selectionStart ?? 0;
+                const slot = posToSlot(pos);
+                input._hmsDigits = (input.value.replace(/\D/g, '') + '000000').slice(0, 6).split('');
+                const targetPos = slotToPos[slot];
+                requestAnimationFrame(() => input.setSelectionRange(targetPos, targetPos));
+            };
+
+            input.addEventListener('focus', () => {
+                input._hmsDigits = (input.value.replace(/\D/g, '') + '000000').slice(0, 6).split('');
+            });
+            input.addEventListener('click', snapToSegment);
+
             input.addEventListener('input', () => {
-                const digits = input.value.replace(/\D/g, '').slice(0, 6);
-                let formatted = digits;
-                if (digits.length > 4) {
-                    formatted = `${digits.slice(0, 2)}:${digits.slice(2, 4)}:${digits.slice(4)}`;
-                } else if (digits.length > 2) {
-                    formatted = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+                const prevDigits = input._hmsDigits || (input.value.replace(/\D/g, '') + '000000').slice(0, 6).split('');
+                const raw = input.value;
+                const newDigitsOnly = raw.replace(/\D/g, '');
+                const caret = input.selectionStart ?? raw.length;
+
+                // 刪除冒號的情況（數字還是 6 碼但長度變 7）
+                if (raw.length === 7 && newDigitsOnly.length === 6) {
+                    const formatted = formatDigits(prevDigits);
+                    input.value = formatted;
+                    input._hmsDigits = prevDigits;
+                    const backPos = caret <= 3 ? 1 : 4;
+                    input.setSelectionRange(backPos, backPos);
+                    return;
                 }
-                if (input.value !== formatted) input.value = formatted;
+
+                // Backspace 刪掉 1 個數字（剩 5 碼）
+                if (newDigitsOnly.length === 5 && raw.length <= 7) {
+                    const deletedSlot = Math.max(0, Math.min(5, posToSlot(caret) + (caret === 1 || caret === 4 || caret === 7 ? 1 : 0)));
+                    const nextDigits = [...prevDigits];
+                    nextDigits[deletedSlot] = '0';
+                    input.value = formatDigits(nextDigits);
+                    input._hmsDigits = nextDigits;
+                    const pos = slotToPos[deletedSlot];
+                    input.setSelectionRange(pos, pos);
+                    return;
+                }
+
+                // 全選重打或貼上多碼
+                if (newDigitsOnly.length < 5) {
+                    const padded = (newDigitsOnly + '000000').slice(0, 6).split('');
+                    input.value = formatDigits(padded);
+                    input._hmsDigits = padded;
+                    const nextSlot = Math.min(6, newDigitsOnly.length);
+                    const pos = slotToPos[nextSlot];
+                    input.setSelectionRange(pos, pos);
+                    return;
+                }
+
+                // 覆寫模式：輸入 1 碼或多碼時，從游標前的起始 slot 依序覆寫分／秒，不影響前面的時／分
+                const insertedCount = newDigitsOnly.length - 6;
+                if (insertedCount > 0) {
+                    const beforeCaretDigits = raw.slice(0, caret).replace(/\D/g, '');
+                    const insertedDigits = beforeCaretDigits.slice(-insertedCount);
+                    const startSlot = Math.max(0, Math.min(5, beforeCaretDigits.length - insertedCount));
+                    const nextDigits = [...prevDigits];
+                    for (let i = 0; i < insertedDigits.length && startSlot + i < 6; i++) {
+                        nextDigits[startSlot + i] = insertedDigits[i];
+                    }
+                    input.value = formatDigits(nextDigits);
+                    input._hmsDigits = nextDigits;
+                    const nextSlot = Math.min(6, startSlot + insertedDigits.length);
+                    const pos = slotToPos[nextSlot];
+                    input.setSelectionRange(pos, pos);
+                    return;
+                }
+
+                // Fallback
+                const fallbackDigits = (newDigitsOnly + '000000').slice(0, 6).split('');
+                input.value = formatDigits(fallbackDigits);
+                input._hmsDigits = fallbackDigits;
             });
         });
 
