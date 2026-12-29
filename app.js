@@ -616,7 +616,7 @@ class SoulstoneTracker {
                         <div style="color: white; font-weight: bold; margin-bottom: 4px;">🇹🇼 [TW] 繁體中文</div>
                         <ul style="margin: 0; padding-left: 20px;">
                             <li><strong>快捷列（血風1~血風5 / 平原1~平原2）：</strong>每個 board 上方都有位置固定的快捷列，就是各分流的「已死掉」按鈕；點擊後該分流的下次出現時間就設定為 <strong>當下時間的 180 分鐘（3小時）後</strong>，規則一律如此。只有 <strong>BOSS 預計出現時間的前 3 分鐘 ~ 出現後的 20 分鐘</strong>按鈕才會亮綠色可點擊，也就是 <strong>畫面顯示「出現中」的整段時間都一定點得動</strong>；還沒到時間就點，按鈕會直接寫出「還差幾分鐘」說明原因（不會再出現點了沒反應、還以為按鈕壞掉的情形）。</li>
-                            <li><strong>時間微調（分：-10分, +10分, -1分, +1分 ／ 秒：-10秒, +10秒, -1秒, +1秒）：</strong>若晚了幾分鐘或幾秒才按按鈕，可使用對應的「分」或「秒」微調按鈕往前或往後修正，讓各分流的倒數完美貼近真實時間。點擊「下次出現」時間也可直接編輯至秒數（支援手機輸入）。</li>
+                            <li><strong>時間微調（分：-1分, +1分 ／ 秒：-1秒, +1秒）：</strong>若晚了幾分鐘或幾秒才按按鈕，可使用對應的「分」或「秒」微調按鈕往前或往後修正，讓各分流的倒數完美貼近真實時間。點擊「下次出現」時間也可直接編輯至秒數（支援手機輸入）。</li>
                             <li><strong>固定：</strong>卡片右上角的「固定」可讓該分流固定在目前位置、不再跟著其他分流自動換位；進行時間微調時該卡會自動暫時固定並高亮，停止操作 10 秒後自動解除。按「取消固定」即可恢復依時間自動排序。此設定只影響自己看到的版面。</li>
                             <li><strong>停用 / 啟用：</strong>卡片右上角的「停用」可把目前沒在使用的分流（例如未開的 Ch.5）關閉，停用後該分流固定排在最下面、快捷列的那一格會整個變暗並標示「已停用」（格子不再直接消失，免得整排空白看起來像頁面壞掉）；再按一次「啟用」即可恢復。設定會同步到資料庫，所有人看到的都一樣。</li>
                         </ul>
@@ -625,7 +625,7 @@ class SoulstoneTracker {
                         <div style="color: white; font-weight: bold; margin-bottom: 4px;">🇬🇧 [EN] English</div>
                         <ul style="margin: 0; padding-left: 20px;">
                             <li><strong>Quick Bar (BH1~BH5 = Bloodstorm Highlands / BP1~BP2 = Bloodstorm Plains):</strong> Each board has a fixed quick row above the cards which acts as the "Boss Killed" button for that channel. Clicking it always sets the channel's next spawn to <strong>180 minutes (3 hours)</strong> from now. The button is green and clickable <strong>from 3 minutes before the recorded spawn time until 20 minutes after it</strong>, i.e. <strong>it is always clickable for the whole period the card shows "Active"</strong>. Clicking it too early now shows "Wait N min" on the button instead of doing nothing silently.</li>
-                            <li><strong>Adjust Buttons (Min: -10m, +10m, -1m, +1m / Sec: -10s, +10s, -1s, +1s):</strong> Use the minute or second row to fine-tune each channel's spawn timer if recorded slightly late. Tap the Next Spawn time to edit directly down to seconds on mobile or desktop.</li>
+                            <li><strong>Adjust Buttons (Min: -1m, +1m / Sec: -1s, +1s):</strong> Use the minute or second row to fine-tune each channel's spawn timer if recorded slightly late. Tap the Next Spawn time to edit directly down to seconds on mobile or desktop.</li>
                             <li><strong>Pin:</strong> The "固定" button on each card keeps that channel at its current position so it no longer re-orders with the others. Adjusting a channel auto-pins and highlights it for 10s after you stop. Click "取消固定" to resume sorting by time. This setting is personal to you.</li>
                             <li><strong>Disable / Enable:</strong> The "停用" button on each card switches off an unused channel (e.g. Ch.5). Disabled channels are pinned to the bottom and their quick-bar cell stays in place but is dimmed and labelled "Disabled" (the cell no longer disappears, so the row never looks broken). Click "啟用" to bring it back. The setting is stored in the database, so everyone sees the same state.</li>
                         </ul>
@@ -1193,15 +1193,11 @@ class SoulstoneTracker {
             <div class="adjust-btns">
                 <div class="adjust-row adjust-row-min" aria-label="調整分鐘">
                     <span class="adjust-unit-tag adjust-unit-min" data-i18n="unitMin">分</span>
-                    <button type="button" class="btn-adjust btn-adjust-min" data-action="adjust" data-unit="minute" data-amount="-10" data-map="${mapId}">-10分</button>
-                    <button type="button" class="btn-adjust btn-adjust-min" data-action="adjust" data-unit="minute" data-amount="10" data-map="${mapId}">+10分</button>
                     <button type="button" class="btn-adjust btn-adjust-min" data-action="adjust" data-unit="minute" data-amount="-1" data-map="${mapId}">-1分</button>
                     <button type="button" class="btn-adjust btn-adjust-min" data-action="adjust" data-unit="minute" data-amount="1" data-map="${mapId}">+1分</button>
                 </div>
                 <div class="adjust-row adjust-row-sec" aria-label="調整秒數">
                     <span class="adjust-unit-tag adjust-unit-sec" data-i18n="unitSec">秒</span>
-                    <button type="button" class="btn-adjust btn-adjust-sec" data-action="adjust" data-unit="second" data-amount="-10" data-map="${mapId}">-10秒</button>
-                    <button type="button" class="btn-adjust btn-adjust-sec" data-action="adjust" data-unit="second" data-amount="10" data-map="${mapId}">+10秒</button>
                     <button type="button" class="btn-adjust btn-adjust-sec" data-action="adjust" data-unit="second" data-amount="-1" data-map="${mapId}">-1秒</button>
                     <button type="button" class="btn-adjust btn-adjust-sec" data-action="adjust" data-unit="second" data-amount="1" data-map="${mapId}">+1秒</button>
                 </div>
