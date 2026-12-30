@@ -129,7 +129,10 @@ const I18N = {
         'qkStateUpcoming': '即將出現',
         'qkStateActive': '出現中',
         'qkStateDead': '已死掉',
+        'qkStateWaitFirst': (...args) => `先點${args[0]}`,
         'qkHintLive': '點擊標記此分流 BOSS 已死掉（下次出現 = 當下 + 3 小時）',
+        'qkHintWaitFirst': (...args) => `多個分流同時亮起時，請先點擊較早出現的「${args[0]}」`,
+        'qkMsgWaitFirst': (...args) => `先點${args[0]}`,
         'qkHintIdle': 'BOSS 出現前 3 分鐘 ~ 出現後 20 分鐘才能點擊',
         'qkHintWait': (...args) => `距離可點擊還有 ${args[0]}`,
         'qkWaitText': (m) => m < 60 ? `${m} 分鐘` : (m < 1440 ? `${Math.floor(m / 60)} 小時` : `${Math.floor(m / 1440)} 天`),
@@ -229,7 +232,10 @@ const I18N = {
         'qkStateUpcoming': 'Upcoming',
         'qkStateActive': 'Active',
         'qkStateDead': 'Dead',
+        'qkStateWaitFirst': (...args) => `Tap ${args[0]}`,
         'qkHintLive': 'Click to mark this channel as killed (next spawn = now + 3 hours)',
+        'qkHintWaitFirst': (...args) => `Multiple channels active: tap earlier channel "${args[0]}" first`,
+        'qkMsgWaitFirst': (...args) => `Tap ${args[0]}`,
         'qkHintIdle': 'Clickable from 3 minutes before to 20 minutes after the boss spawns',
         'qkHintWait': (...args) => `Clickable in ${args[0]}`,
         'qkWaitText': (m) => m < 60 ? `${m} min` : (m < 1440 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} d`),
@@ -615,7 +621,7 @@ class SoulstoneTracker {
                     <div style="margin-bottom: 1.2rem;">
                         <div style="color: white; font-weight: bold; margin-bottom: 4px;">🇹🇼 [TW] 繁體中文</div>
                         <ul style="margin: 0; padding-left: 20px;">
-                            <li><strong>快捷列（血風1~血風5 / 平原1~平原2）：</strong>每個 board 上方都有位置固定的快捷列，就是各分流的「已死掉」按鈕；點擊後該分流的下次出現時間就設定為 <strong>當下時間的 180 分鐘（3小時）後</strong>，規則一律如此。只有 <strong>BOSS 預計出現時間的前 3 分鐘 ~ 出現後的 20 分鐘</strong>按鈕才會亮綠色可點擊，也就是 <strong>畫面顯示「出現中」的整段時間都一定點得動</strong>；還沒到時間就點，按鈕會直接寫出「還差幾分鐘」說明原因（不會再出現點了沒反應、還以為按鈕壞掉的情形）。</li>
+                            <li><strong>快捷列（血風1~血風5 / 平原1~平原2）：</strong>每個 board 上方都有位置固定的快捷列，就是各分流的「已死掉」按鈕；點擊後該分流的下次出現時間就設定為 <strong>當下時間的 180 分鐘（3小時）後</strong>，規則一律如此。只有 <strong>BOSS 預計出現時間的前 3 分鐘 ~ 出現後的 20 分鐘</strong>按鈕才會亮綠色可點擊，也就是 <strong>畫面顯示「出現中」的整段時間都一定點得動</strong>；還沒到時間就點，按鈕會直接寫出「還差幾分鐘」說明原因（不會再出現點了沒反應、還以為按鈕壞掉的情形）。<strong>防呆順序：</strong>若同一區有多個分流同時亮起，只能先點擊<strong>預計出現時間最早</strong>的那一顆，其餘分流會顯示「先點〇〇」直到最先出現的分流被點掉為止。</li>
                             <li><strong>時間微調（分：-1分, +1分 ／ 秒：-1秒, +1秒）：</strong>若晚了幾分鐘或幾秒才按按鈕，可使用對應的「分」或「秒」微調按鈕往前或往後修正，讓各分流的倒數完美貼近真實時間。點擊「下次出現」時間也可直接編輯至秒數（支援手機輸入）。</li>
                             <li><strong>固定：</strong>卡片右上角的「固定」可讓該分流固定在目前位置、不再跟著其他分流自動換位；進行時間微調時該卡會自動暫時固定並高亮，停止操作 10 秒後自動解除。按「取消固定」即可恢復依時間自動排序。此設定只影響自己看到的版面。</li>
                             <li><strong>停用 / 啟用：</strong>卡片右上角的「停用」可把目前沒在使用的分流（例如未開的 Ch.5）關閉，停用後該分流固定排在最下面、快捷列的那一格會整個變暗並標示「已停用」（格子不再直接消失，免得整排空白看起來像頁面壞掉）；再按一次「啟用」即可恢復。設定會同步到資料庫，所有人看到的都一樣。</li>
@@ -624,7 +630,7 @@ class SoulstoneTracker {
                     <div style="margin-bottom: 0;">
                         <div style="color: white; font-weight: bold; margin-bottom: 4px;">🇬🇧 [EN] English</div>
                         <ul style="margin: 0; padding-left: 20px;">
-                            <li><strong>Quick Bar (BH1~BH5 = Bloodstorm Highlands / BP1~BP2 = Bloodstorm Plains):</strong> Each board has a fixed quick row above the cards which acts as the "Boss Killed" button for that channel. Clicking it always sets the channel's next spawn to <strong>180 minutes (3 hours)</strong> from now. The button is green and clickable <strong>from 3 minutes before the recorded spawn time until 20 minutes after it</strong>, i.e. <strong>it is always clickable for the whole period the card shows "Active"</strong>. Clicking it too early now shows "Wait N min" on the button instead of doing nothing silently.</li>
+                            <li><strong>Quick Bar (BH1~BH5 = Bloodstorm Highlands / BP1~BP2 = Bloodstorm Plains):</strong> Each board has a fixed quick row above the cards which acts as the "Boss Killed" button for that channel. Clicking it always sets the channel's next spawn to <strong>180 minutes (3 hours)</strong> from now. The button is green and clickable <strong>from 3 minutes before the recorded spawn time until 20 minutes after it</strong>, i.e. <strong>it is always clickable for the whole period the card shows "Active"</strong>. Clicking it too early now shows "Wait N min" on the button instead of doing nothing silently. <strong>Foolproof Order:</strong> When multiple channels in the same board are active at once, only the channel with the <strong>earliest spawn time</strong> can be clicked first; later channels show "Tap XX" until the earlier one is cleared.</li>
                             <li><strong>Adjust Buttons (Min: -1m, +1m / Sec: -1s, +1s):</strong> Use the minute or second row to fine-tune each channel's spawn timer if recorded slightly late. Tap the Next Spawn time to edit directly down to seconds on mobile or desktop.</li>
                             <li><strong>Pin:</strong> The "固定" button on each card keeps that channel at its current position so it no longer re-orders with the others. Adjusting a channel auto-pins and highlights it for 10s after you stop. Click "取消固定" to resume sorting by time. This setting is personal to you.</li>
                             <li><strong>Disable / Enable:</strong> The "停用" button on each card switches off an unused channel (e.g. Ch.5). Disabled channels are pinned to the bottom and their quick-bar cell stays in place but is dimmed and labelled "Disabled" (the cell no longer disappears, so the row never looks broken). Click "啟用" to bring it back. The setting is stored in the database, so everyone sees the same state.</li>
@@ -1764,8 +1770,48 @@ class SoulstoneTracker {
     }
 
     /**
+     * 找出同一區（board）目前在可點擊時段內、且「出現時間最早」的分流
+     */
+    getEarliestLiveChannel(board) {
+        if (!board) return null;
+        let earliest = null;
+        for (const map of CONFIG.MAPS) {
+            if (map.board !== board) continue;
+            if (this.isChannelDisabled(map.id)) continue;
+            const timing = this.getQuickClickTiming(map.id);
+            if (!timing || !timing.clickable) continue;
+
+            if (!earliest) {
+                earliest = { map, timing };
+                continue;
+            }
+            const curMs = timing.anchor.getTime();
+            const bestMs = earliest.timing.anchor.getTime();
+            if (curMs < bestMs || (curMs === bestMs && (map.channel || 0) < (earliest.map.channel || 0))) {
+                earliest = { map, timing };
+            }
+        }
+        return earliest;
+    }
+
+    /**
+     * 檢查該分流是否因「同區還有更早出現的分流尚未點掉」而被暫時鎖定
+     *   回傳較早出現的 map 物件；若無阻擋則回傳 null
+     */
+    getQuickClickBlocker(mapId) {
+        const map = CONFIG.MAPS.find(m => m.id === mapId);
+        if (!map || !map.board) return null;
+        const earliest = this.getEarliestLiveChannel(map.board);
+        if (earliest && earliest.map.id !== mapId) {
+            return earliest.map;
+        }
+        return null;
+    }
+
+    /**
      * 更新血風高原快捷按鈕（血風1~血風5）的狀態與外觀
-     *   - live：BOSS 即將出現或已出現 → 綠色，可點擊
+     *   - live：BOSS 即將出現或已出現（且為同區最早出現者）→ 綠色，可點擊
+     *   - queued：雖在可點擊時段內，但同區仍有更早出現的分流尚未點掉 → 鎖定並提示先點較早者
      *   - dead：BOSS 已死掉、等待重生 → 變暗，不可重複點擊
      *   - idle：尚未接近出現時間 → 中性
      */
@@ -1791,11 +1837,19 @@ class SoulstoneTracker {
             const remaining = timing ? timing.remaining : 0;
 
             // 綠色可點 = BOSS 出現前 3 分鐘 ~ 出現後 20 分鐘（整個存活窗）
-            // 也就是畫面顯示「出現中」的整段時間都一定點得動
+            // 若同區有多個分流同時亮起，僅允許先點最早出現的那一個
             if (timing && timing.clickable) {
-                kind = 'live';
-                label = remaining <= 0 ? t('qkStateActive') : t('qkStateUpcoming');
-                hint = t('qkHintLive');
+                const blocker = this.getQuickClickBlocker(mapId);
+                if (blocker) {
+                    const blockerName = t(blocker.region === 'plain' ? 'qkPlainLabel' : 'qkLabel', blocker.channel);
+                    kind = 'queued';
+                    label = t('qkStateWaitFirst', blockerName);
+                    hint = t('qkHintWaitFirst', blockerName);
+                } else {
+                    kind = 'live';
+                    label = remaining <= 0 ? t('qkStateActive') : t('qkStateUpcoming');
+                    hint = t('qkHintLive');
+                }
             } else if (state.collectedUsed) {
                 kind = 'dead';
                 label = t('qkStateDead');
@@ -1809,7 +1863,7 @@ class SoulstoneTracker {
             }
         }
 
-        btn.classList.remove('qk-idle', 'qk-live', 'qk-dead', 'qk-off');
+        btn.classList.remove('qk-idle', 'qk-live', 'qk-queued', 'qk-dead', 'qk-off');
         btn.classList.add(`qk-${kind}`);
 
         // 停用的分流：快捷列保留一格但整個變暗，不再直接隱藏
@@ -2834,8 +2888,18 @@ class SoulstoneTracker {
                     return;
                 }
 
+                // 若同區還有較早出現的分流尚未點掉，禁止先點較晚出現的分流
+                const blocker = this.getQuickClickBlocker(mapId);
+                if (blocker) {
+                    const blockerName = t(blocker.region === 'plain' ? 'qkPlainLabel' : 'qkLabel', blocker.channel);
+                    const message = t('qkMsgWaitFirst', blockerName);
+                    console.warn(`[QuickKill] ${mapId} 需先點擊較早出現的 ${blocker.id}，略過`);
+                    this.flashQuickHint(btn, message);
+                    return;
+                }
+
                 await this.markCollected(mapId);
-                this.updateQuickButton(mapId);
+                CONFIG.MAPS.forEach(m => this.updateQuickButton(m.id));
             });
         });
     }

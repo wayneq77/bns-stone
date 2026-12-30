@@ -210,5 +210,41 @@ console.log('\n[4] 未設定時間的分流');
 }
 
 // ================================
+// 測試 5：同區多顆燈同時亮起時，只能先點最早出現的按鈕
+// ================================
+console.log('\n[5] 防呆機制：同區多顆燈同時亮起時，只能先點最早出現的分流');
+
+{
+    const now = Date.parse('2026-11-21T19:00:00Z');
+    const tracker = Object.create(TrackerClass.prototype);
+    tracker.state = {
+        'bloodwind-ch1': { nextSpawn: new Date(now - 1 * MIN), collectedUsed: false }, // 第 2 早
+        'bloodwind-ch2': { nextSpawn: new Date(now + 1 * MIN), collectedUsed: false }, // 第 3 早
+        'bloodwind-ch3': { nextSpawn: new Date(now - 3 * MIN), collectedUsed: false }, // 最早出現
+        'bloodplain-ch1': { nextSpawn: new Date(now - 1 * MIN), collectedUsed: false }, // 不同區不互相阻擋
+    };
+    tracker.rawNextSpawn = {};
+    tracker.disabledChannels = {};
+    tracker.serverTimeOffset = now - Date.now();
+    tracker.lastRemaining = {};
+
+    check('血風3（最早出現）不被阻擋', tracker.getQuickClickBlocker('bloodwind-ch3') === null);
+    check('血風1 被血風3 阻擋', tracker.getQuickClickBlocker('bloodwind-ch1')?.id === 'bloodwind-ch3');
+    check('血風2 被血風3 阻擋', tracker.getQuickClickBlocker('bloodwind-ch2')?.id === 'bloodwind-ch3');
+    check('不同區（血風平原1）不受血風高原阻擋', tracker.getQuickClickBlocker('bloodplain-ch1') === null);
+
+    // 停用血風3後，應換血風1成為可點
+    tracker.disabledChannels.highland = new Set([3]);
+    check('停用血風3後，血風1解鎖為可點', tracker.getQuickClickBlocker('bloodwind-ch1') === null);
+    check('停用血風3後，血風2改被血風1阻擋', tracker.getQuickClickBlocker('bloodwind-ch2')?.id === 'bloodwind-ch1');
+
+    // 恢復血風3並模擬血風3剛被點掉（nextSpawn 變成 +180m）
+    delete tracker.disabledChannels.highland;
+    tracker.state['bloodwind-ch3'].nextSpawn = new Date(now + 180 * MIN);
+    check('血風3點掉後，血風1立即解鎖', tracker.getQuickClickBlocker('bloodwind-ch1') === null);
+    check('血風3點掉後，血風2改被血風1阻擋', tracker.getQuickClickBlocker('bloodwind-ch2')?.id === 'bloodwind-ch1');
+}
+
+// ================================
 console.log(`\n結果：${passed} 通過，${failed} 失敗\n`);
 process.exit(failed === 0 ? 0 : 1);

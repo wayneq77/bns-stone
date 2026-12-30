@@ -1475,6 +1475,21 @@ body.blood-mode .site-header {
     box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
+/* 同區同時亮起但較晚出現 → 暫時鎖定，必須先點最早出現的分流 */
+.quick-kill-btn.qk-queued {
+    color: #a7f3d0;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.1));
+    border-color: rgba(52, 211, 153, 0.45);
+    border-style: dashed;
+    border-radius: 10px;
+    opacity: 0.78;
+    cursor: not-allowed;
+}
+
+.quick-kill-btn.qk-queued .qk-state {
+    color: #fde68a;
+}
+
 /* 已死掉 → 變暗，不再重複推算時間 */
 .quick-kill-btn.qk-dead {
     color: #6b7280;
