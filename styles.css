@@ -1466,24 +1466,46 @@ body.blood-mode .site-header {
     opacity: 0.92;
 }
 
-/* BOSS 即將出現 / 出現中 → 綠色，可以按 */
+/* BOSS 即將出現 / 出現中 → 綠色，可以按（最先出現者最亮） */
 .quick-kill-btn.qk-live {
     color: #ecfdf5;
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(5, 150, 105, 0.28));
-    border-color: #34d399;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.54), rgba(5, 150, 105, 0.36));
+    border-color: #6ee7b7;
     border-radius: 10px;
-    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.65), 0 4px 18px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
-/* 同區同時亮起但較晚出現 → 暫時鎖定，必須先點最早出現的分流 */
+/* 同區同時亮起但較晚出現 → 暫時鎖定，必須先點最早出現的分流；亮度依順位遞減 */
 .quick-kill-btn.qk-queued {
     color: #a7f3d0;
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.1));
-    border-color: rgba(52, 211, 153, 0.45);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.24), rgba(5, 150, 105, 0.14));
+    border-color: rgba(52, 211, 153, 0.55);
     border-style: dashed;
     border-radius: 10px;
-    opacity: 0.78;
     cursor: not-allowed;
+}
+
+.quick-kill-btn.qk-queued.qk-rank-1 {
+    opacity: 0.78;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.22);
+}
+
+.quick-kill-btn.qk-queued.qk-rank-2 {
+    opacity: 0.60;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.09));
+    border-color: rgba(52, 211, 153, 0.42);
+}
+
+.quick-kill-btn.qk-queued.qk-rank-3 {
+    opacity: 0.45;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.11), rgba(5, 150, 105, 0.06));
+    border-color: rgba(52, 211, 153, 0.30);
+}
+
+.quick-kill-btn.qk-queued.qk-rank-4 {
+    opacity: 0.34;
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), rgba(5, 150, 105, 0.04));
+    border-color: rgba(52, 211, 153, 0.22);
 }
 
 .quick-kill-btn.qk-queued .qk-state {

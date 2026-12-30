@@ -231,6 +231,10 @@ console.log('\n[5] 防呆機制：同區多顆燈同時亮起時，只能先點�
     check('血風3（最早出現）不被阻擋', tracker.getQuickClickBlocker('bloodwind-ch3') === null);
     check('血風1 被血風3 阻擋', tracker.getQuickClickBlocker('bloodwind-ch1')?.id === 'bloodwind-ch3');
     check('血風2 被血風3 阻擋', tracker.getQuickClickBlocker('bloodwind-ch2')?.id === 'bloodwind-ch3');
+    check('亮度順位：血風3=0, 血風1=1, 血風2=2',
+        tracker.getLiveChannelRank('bloodwind-ch3') === 0
+        && tracker.getLiveChannelRank('bloodwind-ch1') === 1
+        && tracker.getLiveChannelRank('bloodwind-ch2') === 2);
     check('不同區（血風平原1）不受血風高原阻擋', tracker.getQuickClickBlocker('bloodplain-ch1') === null);
 
     // 停用血風3後，應換血風1成為可點

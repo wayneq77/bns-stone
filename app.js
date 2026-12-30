@@ -1770,28 +1770,40 @@ class SoulstoneTracker {
     }
 
     /**
-     * 找出同一區（board）目前在可點擊時段內、且「出現時間最早」的分流
+     * 取得同一區（board）目前在可點擊時段內的所有分流，依「出現時間」由早到晚排序
      */
-    getEarliestLiveChannel(board) {
-        if (!board) return null;
-        let earliest = null;
+    getLiveChannelsOrdered(board) {
+        if (!board) return [];
+        const list = [];
         for (const map of CONFIG.MAPS) {
             if (map.board !== board) continue;
             if (this.isChannelDisabled(map.id)) continue;
             const timing = this.getQuickClickTiming(map.id);
             if (!timing || !timing.clickable) continue;
-
-            if (!earliest) {
-                earliest = { map, timing };
-                continue;
-            }
-            const curMs = timing.anchor.getTime();
-            const bestMs = earliest.timing.anchor.getTime();
-            if (curMs < bestMs || (curMs === bestMs && (map.channel || 0) < (earliest.map.channel || 0))) {
-                earliest = { map, timing };
-            }
+            list.push({ map, timing });
         }
-        return earliest;
+        list.sort((a, b) => {
+            const diff = a.timing.anchor.getTime() - b.timing.anchor.getTime();
+            if (diff !== 0) return diff;
+            return (a.map.channel || 0) - (b.map.channel || 0);
+        });
+        return list;
+    }
+
+    /**
+     * 找出同一區（board）目前在可點擊時段內、且「出現時間最早」的分流
+     */
+    getEarliestLiveChannel(board) {
+        return this.getLiveChannelsOrdered(board)[0] || null;
+    }
+
+    /**
+     * 取得該分流在同區亮起分流中的順位（0 = 最早出現/最亮，1 = 第2，依此類推；未亮起回傳 -1）
+     */
+    getLiveChannelRank(mapId) {
+        const map = CONFIG.MAPS.find(m => m.id === mapId);
+        if (!map || !map.board) return -1;
+        return this.getLiveChannelsOrdered(map.board).findIndex(item => item.map.id === mapId);
     }
 
     /**
@@ -1826,6 +1838,8 @@ class SoulstoneTracker {
         let label = t('qkStateWaiting');
         let hint = t('qkHintIdle');
 
+        let rank = -1;
+
         if (nameEl) nameEl.textContent = t(btn.dataset.labelKey || 'qkLabel', btn.dataset.channel);
 
         if (this.isChannelDisabled(mapId)) {
@@ -1837,8 +1851,9 @@ class SoulstoneTracker {
             const remaining = timing ? timing.remaining : 0;
 
             // 綠色可點 = BOSS 出現前 3 分鐘 ~ 出現後 20 分鐘（整個存活窗）
-            // 若同區有多個分流同時亮起，僅允許先點最早出現的那一個
+            // 若同區有多個分流同時亮起，僅允許先點最早出現的那一個，並依順位遞減亮度
             if (timing && timing.clickable) {
+                rank = this.getLiveChannelRank(mapId);
                 const blocker = this.getQuickClickBlocker(mapId);
                 if (blocker) {
                     const blockerName = t(blocker.region === 'plain' ? 'qkPlainLabel' : 'qkLabel', blocker.channel);
@@ -1863,8 +1878,11 @@ class SoulstoneTracker {
             }
         }
 
-        btn.classList.remove('qk-idle', 'qk-live', 'qk-queued', 'qk-dead', 'qk-off');
+        btn.classList.remove('qk-idle', 'qk-live', 'qk-queued', 'qk-dead', 'qk-off', 'qk-rank-0', 'qk-rank-1', 'qk-rank-2', 'qk-rank-3', 'qk-rank-4');
         btn.classList.add(`qk-${kind}`);
+        if (rank >= 0) {
+            btn.classList.add(`qk-rank-${Math.min(rank, 4)}`);
+        }
 
         // 停用的分流：快捷列保留一格但整個變暗，不再直接隱藏
         // （整排消失看起來像頁面壞掉，其實只是這個分流沒在使用）
